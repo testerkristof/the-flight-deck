@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>The Flight Deck</title>
+    
+    <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Den Blaan Apps" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <style>
+        :root {
+            --bg-color: #0a0a0a;
+            --card-bg: #161a1e;
+            --den-blaan-blue: #008ccf;
+            --accent-green: #2ecc71;
+            --text-white: #ffffff;
+            --text-gray: #a0a6b5;
+        }
+
+        body {
+            font-family: 'Arial Black', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-white);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+            box-sizing: border-box;
+            overflow-x: hidden;
+        }
+
+        /* --- SPLASH SCREEN STIJLEN --- */
+        #splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-color);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.8s ease-out, visibility 0.8s;
+        }
+
+        #splash-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        /* AANGEPAST: Logo is nu groter en responsiever */
+        .splash-logo {
+            width: 85%;           /* Neemt 85% van de breedte op mobiel (lekker groot) */
+            max-width: 600px;     /* Wordt nooit breder dan 600px op desktop */
+            max-height: 50vh;     /* Neemt nooit meer dan de helft van de hoogte in */
+            height: auto;
+            object-fit: contain;  /* Zorgt dat verhoudingen kloppen */
+            animation: pulse-glow 2s infinite ease-in-out;
+            margin-bottom: 20px;
+        }
+
+        .loading-text {
+            color: var(--den-blaan-blue);
+            font-size: 1rem; /* Iets groter gemaakt voor leesbaarheid */
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            animation: blink 1.5s infinite;
+            font-weight: bold;
+        }
+
+        @keyframes pulse-glow {
+            0% { transform: scale(1); filter: drop-shadow(0 0 10px var(--den-blaan-blue)); }
+            50% { transform: scale(1.05); filter: drop-shadow(0 0 30px var(--den-blaan-blue)); }
+            100% { transform: scale(1); filter: drop-shadow(0 0 10px var(--den-blaan-blue)); }
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+        /* ------------------------------------ */
+
+        .hub-container {
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            animation: fadeInContent 1s ease-out 2.5s backwards; 
+        }
+
+        /* HEADER */
+        .hub-header {
+            margin-bottom: 40px; 
+            margin-top: 20px;    
+            text-align: center;
+        }
+
+        .hub-subtitle {
+            color: var(--text-gray);
+            font-size: 1.2rem; 
+            font-weight: normal;
+            margin-top: 5px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* GRID LAYOUT VOOR APPS */
+        .app-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            width: 100%;
+        }
+
+        /* APP CARDS */
+        .app-card {
+            background: var(--card-bg);
+            border: 2px solid #333;
+            border-radius: 20px;
+            padding: 25px;
+            text-align: center;
+            text-decoration: none;
+            color: white;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 250px;
+        }
+
+        .app-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--den-blaan-blue);
+            box-shadow: 0 10px 30px rgba(0, 140, 207, 0.2);
+        }
+
+        .app-logo-img {
+            width: 100px;
+            height: 100px;
+            object-fit: contain;
+            margin-bottom: 15px;
+            transition: transform 0.3s;
+            filter: drop-shadow(0 0 5px rgba(255,255,255,0.1));
+        }
+
+        .app-card:hover .app-logo-img {
+            transform: scale(1.1);
+        }
+
+        .app-title {
+            font-size: 1.4rem;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+
+        .app-desc {
+            font-size: 0.8rem;
+            color: var(--text-gray);
+            margin-bottom: 20px;
+            font-weight: normal;
+            line-height: 1.4;
+        }
+
+        .play-btn {
+            background: var(--den-blaan-blue);
+            color: white;
+            padding: 10px 25px;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            border: none;
+            transition: background 0.2s;
+        }
+
+        .app-card:hover .play-btn {
+            background: white;
+            color: var(--den-blaan-blue);
+        }
+
+        /* COMING SOON CARD */
+        .app-card.coming-soon {
+            border-color: #222;
+            opacity: 0.6;
+            cursor: default;
+        }
+        
+        .app-card.coming-soon:hover {
+            transform: none;
+            border-color: #333;
+            box-shadow: none;
+        }
+
+        .lock-icon {
+            font-size: 3rem;
+            color: #444;
+            margin-bottom: 15px;
+        }
+
+        @keyframes fadeInContent {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hub-footer {
+            margin-top: 40px;
+            color: #444;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+        }
+
+    </style>
+</head>
+<body>
+
+<div id="splash-screen">
+    <img src="Logo Flight Deck.png" alt="Loading Flight Deck" class="splash-logo">
+    <div class="loading-text">System initializing...</div>
+</div>
+
+<div class="hub-container">
+    
+    <header class="hub-header">
+        <div class="hub-subtitle">Kies je trainingsspel</div>
+    </header>
+
+    <div class="app-grid">
+        
+        <a href="vakkenvlammer.html" class="app-card">
+            <img src="Afbeelding voor favicon Vakkenvlammer.png" alt="Vakkenvlammer" class="app-logo-img">
+            <div>
+                <div class="app-title">Vakkenvlammer</div>
+                <div class="app-desc">Train je skills op specifieke vakken, klok rond of willekeurig.</div>
+            </div>
+            <span class="play-btn">Spelen</span>
+        </a>
+
+        <a href="kleurenjacht.html" class="app-card">
+            <img src="Afbeelding voor favicon Kleurenjacht.png" alt="Kleurenjacht" class="app-logo-img">
+            <div>
+                <div class="app-title">Kleurenjacht</div>
+                <div class="app-desc">Rood vs Groen. Raak alleen je eigen kleur en scoor punten!</div>
+            </div>
+            <span class="play-btn">Spelen</span>
+        </a>
+
+        <a href="rasterrivalen.html" class="app-card">
+            <img src="Afbeelding voor favicon Raster-Rivalen.png" alt="Raster-Rivalen" class="app-logo-img">
+            <div>
+                <div class="app-title">Raster-Rivalen</div>
+                <div class="app-desc">Tactisch duel op het 3x3 rooster. Pak vakjes en scoor punten.</div>
+            </div>
+            <span class="play-btn">Spelen</span>
+        </a>
+
+        <a href="ballonbreker.html" class="app-card">
+            <img src="Afbeelding voor favicon Ballonbreker.png" alt="Ballonbreker" class="app-logo-img">
+            <div>
+                <div class="app-title">Ballonbreker</div>
+                <div class="app-desc">Prik ballonnen, speel solo of in team. Oneindig of het Deck.</div>
+            </div>
+            <span class="play-btn">Spelen</span>
+        </a>
+
+        <div class="app-card coming-soon">
+            <div class="lock-icon">🔒</div>
+            <div>
+                <div class="app-title">Binnenkort</div>
+                <div class="app-desc">Nieuwe trainingsgames zijn in ontwikkeling.</div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="hub-footer">© DC den blaan Apps</div>
+</div>
+
+<script>
+    window.addEventListener('load', function() {
+        // Splash screen logica: Wacht 3 seconden en fade-out
+        setTimeout(function() {
+            var splash = document.getElementById('splash-screen');
+            splash.classList.add('hidden');
+            
+            // Haal het element weg na de fade-out animatie
+            setTimeout(function() {
+                splash.style.display = 'none';
+            }, 800); 
+        }, 3000); 
+    });
+</script>
+
+</body>
+</html>

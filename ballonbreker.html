@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ballonbreker</title>
+    
+    <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
+    <meta name="apple-mobile-web-app-title" content="Ballonbreker" />
+    
+    <style>
+        :root {
+            --bg-color: #0a0a0a;
+            --card-bg: #161a1e;
+            --den-blaan-blue: #008ccf;
+            --accent-green: #2ecc71; 
+            --team-red: #e74c3c;
+            --undo-orange: #f39c12;
+            --pass-gray: #444;    
+            --text-white: #ffffff;
+            --text-gray: #f0f0f0;
+        }
+
+        body {
+            font-family: 'Arial Black', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-white);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            /* Ondersteuning voor mobiele browsers met adresbalken */
+            min-height: 100dvh; 
+            user-select: none;
+            overflow: hidden; 
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 600px;
+            padding: 10px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            height: 100dvh;
+            justify-content: flex-start;
+            position: relative;
+            /* Zorg dat padding niet de hoogte groter maakt dan 100% */
+            box-sizing: border-box; 
+        }
+
+        /* --- SETUP SCREEN AANGEPAST --- */
+        #setup-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            /* BELANGRIJK: Niet centeren als de content te groot is, anders valt de bovenkant weg */
+            justify-content: flex-start; 
+            height: 100%;
+            width: 100%;
+            gap: 15px;
+            /* Zorg dat je kunt scrollen op kleine schermen/landscape */
+            overflow-y: auto; 
+            padding-top: 20px;
+            /* Respecteer de 'notch' van iPhones */
+            padding-top: max(20px, env(safe-area-inset-top)); 
+            padding-bottom: 20px;
+            box-sizing: border-box;
+        }
+
+        .menu-title {
+            color: var(--den-blaan-blue);
+            font-size: 2rem;
+            text-transform: uppercase;
+            margin: 0;
+            text-shadow: 0 0 15px rgba(0, 140, 207, 0.5);
+            letter-spacing: 2px;
+            flex-shrink: 0;
+        }
+
+        .menu-logo {
+            max-height: 120px;
+            width: auto;
+            margin: 10px 0;
+            filter: drop-shadow(0 0 15px var(--den-blaan-blue));
+            animation: float 4s ease-in-out infinite;
+            border-radius: 20px; 
+            flex-shrink: 0;
+        }
+        
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .setup-step {
+            width: 100%;
+            display: flex;
+            flex-direction: column !important; 
+            align-items: center;
+            gap: 15px;
+            transition: opacity 0.3s;
+            /* Zorgt dat de stap uitvouwt in de scrollbare container */
+            flex-shrink: 0; 
+        }
+
+        .setup-instruction {
+            font-size: 1rem;
+            color: var(--text-gray);
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .starter-buttons {
+            display: flex;
+            gap: 20px;
+            width: 100%;
+            max-width: 350px;
+        }
+
+        .starter-btn {
+            flex: 1;
+            padding: 20px;
+            border-radius: 15px;
+            border: 2px solid #444;
+            background: #222;
+            color: #666;
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s;
+            opacity: 0.6;
+        }
+
+        .starter-btn.active { opacity: 1; border-color: white; transform: scale(1.05); color: white; }
+        .starter-btn.team-red.active { background: rgba(231, 76, 60, 0.2); border-color: var(--team-red); box-shadow: 0 0 15px var(--team-red); }
+        .starter-btn.team-green.active { background: rgba(46, 204, 113, 0.2); border-color: var(--accent-green); box-shadow: 0 0 15px var(--accent-green); }
+
+        .big-btn {
+            width: 100%;
+            max-width: 350px;
+            padding: 20px;
+            border-radius: 15px;
+            border: 2px solid #444;
+            background: #222;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .big-btn:active { transform: scale(0.98); }
+        .big-btn.highlight { border-color: var(--den-blaan-blue); color: var(--den-blaan-blue); }
+        .big-btn.action { background: var(--den-blaan-blue); color: white; border: none; font-size: 1.3rem; }
+
+        .btn-exit-dashboard {
+            margin-bottom: 10px;
+            background: transparent;
+            border: 1px solid #888; 
+            color: var(--text-gray);
+            padding: 10px 20px;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            align-self: center;
+            flex-shrink: 0; 
+        }
+        .btn-exit-dashboard:hover { border-color: var(--den-blaan-blue); color: var(--den-blaan-blue); }
+
+        .btn-back-step {
+            width: 100%;
+            max-width: 350px;
+            padding: 15px;
+            background: #333;
+            color: #ccc;
+            border: none;
+            font-size: 1rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            border-radius: 15px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .btn-back-step:hover { background: #444; color: white; }
+
+
+        /* --- GAME SCREEN --- */
+        #game-screen {
+            display: none; 
+            flex-direction: column;
+            height: 100%;
+            justify-content: flex-start;
+            /* Zorg dat de onderkant niet onder de interface verdwijnt */
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        .game-header-compact {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #333;
+            flex-shrink: 0; 
+            min-height: 40px;
+        }
+
+        .header-center { display: flex; flex-direction: column; align-items: center; }
+        .game-logo-small { height: 30px; width: auto; margin-bottom: 2px; border-radius: 0; }
+        .game-title-small { font-size: 0.9rem; color: var(--den-blaan-blue); margin: 0; letter-spacing: 1px; line-height: 1; }
+        
+        .header-btn-small {
+            background: #222;
+            border: 2px solid #555;
+            color: white;
+            border-radius: 8px;
+            padding: 5px 10px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            min-width: 60px;
+        }
+        .header-btn-small:hover { border-color: white; }
+
+        .header-stats {
+            font-size: 0.7rem;
+            color: #666;
+            width: 60px;
+            text-align: right;
+        }
+
+        /* TIMER STIJL */
+        .timer-display {
+            background: #111;
+            color: var(--text-white);
+            font-family: 'Courier New', Courier, monospace; 
+            font-size: 1.8rem; 
+            font-weight: bold;
+            padding: 2px 15px;
+            border-radius: 10px;
+            border: 2px solid #333;
+            margin: 0 auto;
+            letter-spacing: 2px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.8);
+            width: fit-content;
+            cursor: pointer; 
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        
+        .timer-display:active { transform: scale(0.95); }
+
+        .timer-running { border-color: var(--den-blaan-blue); color: var(--den-blaan-blue); }
+        .timer-stopped { border-color: var(--accent-green); color: var(--accent-green); animation: pulse-stop 1s infinite; }
+        .timer-paused { border-color: var(--undo-orange); color: var(--undo-orange); animation: blink-pause 1.5s infinite; }
+
+        .timer-hint {
+            font-size: 0.6rem;
+            color: var(--text-gray); /* Lichter */
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            height: 12px;
+            flex-shrink: 0;
+        }
+
+        @keyframes pulse-stop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        @keyframes blink-pause {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* SCOREBOARD */
+        .scoreboard {
+            display: flex;
+            justify-content: space-between;
+            background: var(--card-bg);
+            border-radius: 15px;
+            border: 2px solid #333;
+            padding: 5px 10px;
+            margin-bottom: 5px;
+            flex-shrink: 0;
+        }
+
+        .score-box {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            opacity: 0.4;
+            transition: 0.3s;
+        }
+        .score-box.active { opacity: 1; transform: scale(1.05); }
+
+        .s-label { font-size: 0.6rem; color: #888; }
+        .s-val { font-size: 2rem; font-weight: 900; line-height: 1; margin-top: 2px; }
+        .s-sub { font-size: 0.6rem; color: #aaa; margin-top: 2px; font-weight: normal; } 
+
+        /* TURN INFO */
+        .turn-info-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 5px;
+            flex-shrink: 0;
+        }
+
+        .turn-indicator {
+            font-size: 1rem;
+            color: var(--den-blaan-blue);
+            margin-bottom: 2px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            line-height: 1;
+        }
+
+        /* Stats Bar */
+        .stats-bar {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            width: 100%;
+            font-size: 0.8rem;
+            color: #aaa;
+            font-weight: bold;
+            background: #111;
+            padding: 5px 0;
+            border-radius: 8px;
+            border: 1px solid #333;
+            margin-top: 5px;
+        }
+        .stat-highlight { color: #fff; }
+
+        /* THE GRID */
+        .balloon-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 8px;
+            width: 100%;
+            max-width: 380px; 
+            max-height: 380px;
+            aspect-ratio: 1;
+            margin: 0 auto 10px auto;
+        }
+
+        .cell {
+            background: #1a1a1a;
+            border: 2px solid #333;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            cursor: pointer;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.8);
+            overflow: hidden; 
+        }
+
+        .target-number {
+            font-size: 2rem;
+            color: #ffffff;
+            z-index: 20; 
+            position: relative;
+            text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000;
+            pointer-events: none; 
+        }
+
+        .bull-img {
+            position: absolute;
+            width: 45%; 
+            height: 45%;
+            object-fit: contain;
+            z-index: 15; 
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none; 
+            filter: drop-shadow(0 0 3px rgba(0,0,0,0.7)); 
+        }
+
+        /* --- BALLOON STYLES --- */
+        .balloon {
+            position: absolute;
+            width: 75%;
+            height: 85%; 
+            z-index: 10; 
+            border-radius: 50% 50% 50% 50% / 45% 45% 60% 60%;
+            box-shadow: inset -5px -5px 15px rgba(0,0,0,0.3), inset 2px 2px 5px rgba(255,255,255,0.1);
+            animation: bounce 3s infinite ease-in-out; 
+        }
+
+        .balloon.b-red { background: radial-gradient(circle at 35% 25%, #ff9a9e, #e74c3c 60%, #c0392b 95%); }
+        .balloon.b-red::after { background: #c0392b; }
+
+        .balloon.b-green { background: radial-gradient(circle at 35% 25%, #82e0aa, #2ecc71 60%, #1e8449 95%); }
+        .balloon.b-green::after { background: #1e8449; }
+
+        .balloon.b-blue { background: radial-gradient(circle at 35% 25%, #5dade2, #3498db 60%, #21618c 95%); }
+        .balloon.b-blue::after { background: #21618c; }
+
+        .balloon::before {
+            content: '';
+            position: absolute;
+            top: 15%;
+            left: 15%;
+            width: 25%;
+            height: 35%;
+            background: rgba(255, 255, 255, 0.7); 
+            border-radius: 50%;
+            transform: rotate(-25deg); 
+            filter: blur(6px); 
+        }
+
+        .balloon::after {
+            content: '';
+            position: absolute;
+            bottom: -6%; 
+            left: 50%;
+            transform: translateX(-50%);
+            width: 15%;
+            height: 10%;
+            border-radius: 40%;
+            clip-path: polygon(20% 0%, 80% 0%, 100% 100%, 0% 100%);
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .popped { animation: pop-anim 0.2s forwards ease-out; }
+        @keyframes pop-anim { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; filter: blur(10px); } }
+
+        /* CONTROLS */
+        .controls {
+            margin-top: auto;
+            margin-bottom: 5px;
+            display: grid;
+            grid-template-columns: 1fr 1fr; /* 2 kolommen */
+            gap: 10px;
+            width: 100%;
+            flex-shrink: 0; 
+        }
+
+        .ctrl-btn {
+            padding: 15px;
+            border-radius: 12px;
+            border: none;
+            font-weight: bold;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        .ctrl-btn:active { transform: translateY(2px); }
+        
+        .btn-pass { 
+            background: #222; 
+            color: #ccc; 
+            border: 2px solid #444; 
+            font-size: 0.9rem;
+            color: var(--undo-orange);
+            border-color: var(--undo-orange);
+        }
+        .btn-pass:active { background: #333; color: white; }
+
+        .btn-undo {
+            background: transparent;
+            border: 2px solid var(--undo-orange);
+            color: var(--undo-orange);
+            font-size: 0.9rem;
+        }
+        .btn-undo:active { background: rgba(243, 156, 18, 0.1); }
+        .btn-undo:disabled { opacity: 0.3; border-color: #444; color: #666; cursor: default; }
+
+        .btn-reset { 
+            background: var(--den-blaan-blue); 
+            color: white; 
+            grid-column: 1 / -1; 
+            display: none; 
+            font-size: 1rem;
+        }
+
+        /* NIEUW: SUMMARY BOX STIJL (AANGEPAST VOOR CENTRERING) */
+        .summary-box {
+            background: var(--card-bg);
+            border: 2px solid var(--den-blaan-blue);
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px auto;
+            width: 95%;
+            max-width: 380px;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+        
+        /* Solo Mode Rows */
+        .sum-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 8px;
+        }
+        
+        /* TEAM Mode Rows (Center Alignment Fix) */
+        .team-stat-row {
+            display: grid;
+            grid-template-columns: 1fr 100px 1fr; /* Midden is fixed breedte voor label */
+            align-items: center;
+            margin-bottom: 12px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 8px;
+        }
+        
+        .sum-row:last-child, .team-stat-row:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+        
+        .sum-label { color: #aaa; font-size: 0.8rem; font-weight:bold; }
+        .sum-val { color: white; font-weight: bold; font-size: 1.1rem; }
+        
+        .val-red { color: var(--team-red); font-size: 1.2rem; font-weight: 900; justify-self: end; padding-right: 15px; }
+        .team-stat-row .sum-label { justify-self: center; }
+        .val-green { color: var(--accent-green); font-size: 1.2rem; font-weight: 900; justify-self: start; padding-left: 15px; }
+
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <div id="setup-screen">
+        <button class="btn-exit-dashboard" onclick="window.location.href='index.html'">
+            ← Terug naar Dashboard
+        </button>
+
+        <img src="Afbeelding voor favicon Ballonbreker.png" alt="Ballonbreker Logo" class="menu-logo">
+        <h1 class="menu-title">Ballonbreker</h1>
+
+        <div id="step-mode" class="setup-step">
+            <button class="big-btn highlight" onclick="chooseMode('solo')">Solo Training</button>
+            <button class="big-btn highlight" onclick="chooseMode('team')">Team Battle</button>
+        </div>
+
+        <div id="step-type" class="setup-step" style="display:none;">
+            <div class="setup-instruction">Kies Speltype</div>
+            <button class="big-btn" onclick="chooseType('infinite')">
+                Oneindig
+                <div style="font-size:0.6rem; font-weight:normal; margin-top:2px; color:#aaa;">Willekeurige doelen</div>
+            </button>
+            <button class="big-btn" onclick="chooseType('once')">
+                Het Deck (Alles 1x)
+                <div style="font-size:0.6rem; font-weight:normal; margin-top:2px; color:#aaa;">22 Targets (1-20 + Bulls)</div>
+            </button>
+            <button class="btn-back-step" onclick="goToStep('step-mode')">Terug</button>
+        </div>
+
+        <div id="step-starter" class="setup-step" style="display:none;">
+            <div class="setup-instruction">Wie mag er beginnen?</div>
+            <div class="starter-buttons">
+                <button id="btn-start-red" class="starter-btn team-red active" onclick="setStarter('red')">ROOD</button>
+                <button id="btn-start-green" class="starter-btn team-green" onclick="setStarter('green')">GROEN</button>
+            </div>
+            
+            <button class="big-btn action" onclick="launchGame()">START GAME</button>
+            
+            <button class="btn-back-step" onclick="goToStep('step-type')">Terug</button>
+        </div>
+    </div>
+
+    <div id="game-screen">
+        <div class="game-header-compact">
+            <button class="header-btn-small" onclick="confirmExit()">MENU</button>
+            <div class="header-center">
+                <img src="logo_BB.png" alt="Logo" class="game-logo-small">
+                <h2 class="game-title-small">BALLONBREKER</h2>
+            </div>
+            <div class="header-stats" id="deck-counter"></div> 
+        </div>
+
+        <div id="game-timer" class="timer-display" onclick="togglePause()">00:00</div>
+        <div id="timer-hint" class="timer-hint">KLIK TIJD OM TE PAUZEREN</div>
+
+        <div class="scoreboard" id="scoreboard-container"></div>
+
+        <div class="turn-info-container">
+            <div id="turn-msg" class="turn-indicator">Knal die ballonnen!</div>
+            <div class="stats-bar">
+                <span>HITS DEZE BEURT: <span id="stat-hits" class="stat-highlight">0</span>/3</span>
+            </div>
+        </div>
+
+        <div class="balloon-grid" id="grid"></div>
+
+        <div class="controls">
+            <button id="btn-pass" class="ctrl-btn btn-pass" onclick="manualPass()">BEURT DOORGEVEN (MIS)</button>
+            
+            <button id="btn-undo" class="ctrl-btn btn-undo" onclick="undoLast()">↩ Stap Terug</button>
+            
+            <button id="btn-reset" class="ctrl-btn btn-reset" onclick="confirmExit()">Einde Spel</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // --- VARIABELEN ---
+    const numbersOnly = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+    const allPossibleTargets = [...numbersOnly, "GB", "RB"];
+    
+    let mode = 'solo';      
+    let gameType = 'infinite'; 
+    let startingTeam = 'red'; 
+    let currentTurn = 'red'; 
+    
+    // Scores nu met darts counters
+    let scores = { 
+        red: 0, green: 0, solo: 0, 
+        redDarts: 0, greenDarts: 0, soloDarts: 0 
+    };
+    
+    let deckQueue = [];     
+    
+    let teamStates = {
+        red: { grid: [], balloons: [], deck: [] },
+        green: { grid: [], balloons: [], deck: [] },
+        solo: { grid: [], balloons: [], deck: [] }
+    };
+    
+    let turnHits = 0; 
+    let dartsThrown = 0; // Wordt alleen gebruikt voor 3-darts logica in pass
+    
+    let historyStack = [];
+    
+    let timerInterval;
+    let timerSeconds = 0;
+    let timerRunning = false;
+    let isPaused = false;
+
+    // --- SETUP FLOW ---
+    
+    function goToStep(stepId) {
+        document.querySelectorAll('.setup-step').forEach(el => el.style.display = 'none');
+        document.getElementById(stepId).style.display = 'flex';
+    }
+
+    function chooseMode(selectedMode) {
+        mode = selectedMode;
+        goToStep('step-type');
+    }
+
+    function chooseType(selectedType) {
+        gameType = selectedType;
+        if (mode === 'team') {
+            setStarter('red'); 
+            goToStep('step-starter');
+        } else {
+            launchGame();
+        }
+    }
+
+    function setStarter(team) {
+        startingTeam = team;
+        document.getElementById('btn-start-red').className = 
+            team === 'red' ? 'starter-btn team-red active' : 'starter-btn team-red';
+        document.getElementById('btn-start-green').className = 
+            team === 'green' ? 'starter-btn team-green active' : 'starter-btn team-green';
+    }
+
+    function launchGame() {
+        scores = { red: 0, green: 0, solo: 0, redDarts: 0, greenDarts: 0, soloDarts: 0 };
+        currentTurn = (mode === 'team') ? startingTeam : (mode === 'solo' ? 'solo' : 'red');
+        historyStack = [];
+        isPaused = false;
+        turnHits = 0;
+        dartsThrown = 0;
+        
+        if (gameType === 'once') {
+            deckQueue = [...allPossibleTargets].sort(() => 0.5 - Math.random());
+        } else {
+            deckQueue = []; 
+        }
+
+        // Reset Decks
+        let baseDeck = (gameType === 'once') ? [...allPossibleTargets] : [];
+        
+        ['red', 'green', 'solo'].forEach(t => {
+            teamStates[t] = {
+                grid: [],
+                balloons: [],
+                deck: (gameType === 'once') ? [...baseDeck].sort(() => 0.5 - Math.random()) : []
+            };
+        });
+
+        if (mode === 'team') {
+            generateBoardForTeam('red');
+            generateBoardForTeam('green');
+        } else {
+            generateBoardForTeam('solo');
+        }
+
+        document.getElementById('setup-screen').style.display = 'none';
+        document.getElementById('game-screen').style.display = 'flex';
+        document.getElementById('btn-reset').style.display = 'none';
+        
+        document.getElementById('btn-pass').style.display = 'block';
+        document.getElementById('btn-undo').style.display = 'block';
+        document.getElementById('btn-undo').disabled = true;
+        
+        document.getElementById('timer-hint').innerText = "KLIK TIJD OM TE PAUZEREN";
+        document.getElementById('timer-hint').style.color = "#f0f0f0";
+        
+        const timerEl = document.getElementById('game-timer');
+        timerEl.classList.remove('timer-paused', 'timer-stopped');
+        
+        setupScoreboard();
+        startTimer(); 
+        
+        renderGrid();
+        updateTurnUI();
+        updateDeckCounter();
+    }
+
+    function generateBoardForTeam(team) {
+        let poolSource = (gameType === 'once') ? numbersOnly : allPossibleTargets;
+        let randomPool = [...poolSource].sort(() => 0.5 - Math.random());
+        let newGrid = randomPool.slice(0, 9);
+        
+        let slots = [0,1,2,3,4,5,6,7,8].sort(() => 0.5 - Math.random());
+        let newBalloons = [];
+
+        if (gameType === 'infinite') {
+            newBalloons = slots.slice(0, 3);
+        } else {
+            // Deck mode logic
+            let deck = teamStates[team].deck;
+            if (deck.length === 0) {
+                newBalloons = []; 
+            } else {
+                let count = Math.min(3, deck.length);
+                let targets = deck.splice(0, count); 
+                newBalloons = slots.slice(0, count);
+                for (let i = 0; i < count; i++) {
+                    newGrid[newBalloons[i]] = targets[i];
+                }
+            }
+        }
+        
+        teamStates[team].grid = newGrid;
+        teamStates[team].balloons = newBalloons;
+    }
+
+    // --- GAME LOGIC ---
+
+    function saveState() {
+        const state = {
+            scores: { ...scores },
+            currentTurn: currentTurn,
+            deckQueue: [...deckQueue],
+            teamStates: JSON.parse(JSON.stringify(teamStates)), 
+            turnHits: turnHits
+        };
+        historyStack.push(state);
+        if (historyStack.length > 10) historyStack.shift();
+        document.getElementById('btn-undo').disabled = false;
+    }
+
+    function undoLast() {
+        if (historyStack.length === 0) return;
+        
+        const prevState = historyStack.pop();
+        scores = prevState.scores;
+        currentTurn = prevState.currentTurn;
+        deckQueue = prevState.deckQueue;
+        teamStates = prevState.teamStates;
+        turnHits = prevState.turnHits;
+        
+        renderGrid();
+        updateScoreDisplay();
+        updateTurnUI();
+        updateDeckCounter();
+        
+        if (historyStack.length === 0) {
+            document.getElementById('btn-undo').disabled = true;
+        }
+    }
+
+    function getPercentage(score, darts) {
+        if(darts === 0) return "0%";
+        return Math.round((score / darts) * 100) + "%";
+    }
+
+    function setupScoreboard() {
+        const board = document.getElementById('scoreboard-container');
+        board.innerHTML = '';
+
+        if (mode === 'solo') {
+            board.innerHTML = `
+                <div class="score-box active" style="opacity:1; color: var(--den-blaan-blue);">
+                    <div class="s-label">GERAAKT</div>
+                    <div class="s-val" id="score-solo">0</div>
+                    <div class="s-sub" id="stats-solo">PIJLEN: 0 | AVG: 0%</div>
+                </div>
+            `;
+        } else {
+            board.innerHTML = `
+                <div class="score-box active" id="box-red" style="color: var(--team-red);">
+                    <div class="s-label">ROOD</div>
+                    <div class="s-val" id="score-red">0</div>
+                    <div class="s-sub" id="stats-red">PIJLEN: 0 | AVG: 0%</div>
+                </div>
+                <div style="display:flex; align-items:center; font-style:italic; color:#444;">VS</div>
+                <div class="score-box" id="box-green" style="color: var(--accent-green);">
+                    <div class="s-label">GROEN</div>
+                    <div class="s-val" id="score-green">0</div>
+                    <div class="s-sub" id="stats-green">PIJLEN: 0 | AVG: 0%</div>
+                </div>
+            `;
+        }
+        updateDeckCounter();
+    }
+
+    function updateScoreDisplay() {
+        if (mode === 'solo') {
+            document.getElementById('score-solo').innerText = scores.solo;
+            document.getElementById('stats-solo').innerText = `PIJLEN: ${scores.soloDarts} | AVG: ${getPercentage(scores.solo, scores.soloDarts)}`;
+        } else {
+            document.getElementById('score-red').innerText = scores.red;
+            document.getElementById('score-green').innerText = scores.green;
+            
+            document.getElementById('stats-red').innerText = `PIJLEN: ${scores.redDarts} | AVG: ${getPercentage(scores.red, scores.redDarts)}`;
+            document.getElementById('stats-green').innerText = `PIJLEN: ${scores.greenDarts} | AVG: ${getPercentage(scores.green, scores.greenDarts)}`;
+        }
+    }
+
+    function renderGrid() {
+        const grid = document.getElementById('grid');
+        grid.innerHTML = '';
+
+        let balloonClass = 'b-blue';
+        if (mode === 'team') {
+            balloonClass = (currentTurn === 'red') ? 'b-red' : 'b-green';
+        }
+
+        let currentData = teamStates[currentTurn];
+        let gridNums = currentData.grid;
+        let ballIdxs = currentData.balloons;
+
+        gridNums.forEach((val, index) => {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            cell.onclick = () => handleHit(index);
+
+            if (ballIdxs.includes(index)) {
+                const balloon = document.createElement('div');
+                balloon.className = `balloon ${balloonClass}`;
+                balloon.id = `balloon-${index}`;
+                balloon.dataset.color = balloonClass; 
+                cell.appendChild(balloon);
+            }
+
+            if (val === "GB") {
+                const img = document.createElement('img');
+                img.src = "Groene bull.png";
+                img.className = "bull-img";
+                img.onerror = function() { this.style.display = 'none'; }; 
+                cell.appendChild(img);
+            } else if (val === "RB") {
+                const img = document.createElement('img');
+                img.src = "Rode bull.png";
+                img.className = "bull-img";
+                img.onerror = function() { this.style.display = 'none'; };
+                cell.appendChild(img);
+            } else {
+                const numSpan = document.createElement('span');
+                numSpan.className = 'target-number';
+                numSpan.innerText = val;
+                cell.appendChild(numSpan);
+            }
+
+            grid.appendChild(cell);
+        });
+    }
+
+    function handleHit(index) {
+        if (isPaused) return;
+        
+        let currentData = teamStates[currentTurn];
+        
+        if (currentData.balloons.includes(index)) {
+            saveState();
+
+            const balloon = document.getElementById(`balloon-${index}`);
+            if (!balloon) return; 
+
+            balloon.classList.add('popped');
+            setTimeout(() => balloon.remove(), 200);
+            
+            currentData.balloons = currentData.balloons.filter(i => i !== index);
+
+            // DIRECT +1 DART OPTELLEN BIJ KLIK
+            if(mode === 'solo') scores.soloDarts++;
+            else scores[currentTurn + 'Darts']++;
+            
+            addPoint(); 
+            turnHits++;
+            updateTurnUI();
+
+            // Bord leeg? Nieuwe genereren
+            if (currentData.balloons.length === 0) {
+                // Deck check
+                if (gameType === 'once' && currentData.deck.length === 0) {
+                    stopTimer();
+                    setTimeout(endGameSequence, 500);
+                    return;
+                }
+                setTimeout(() => {
+                    generateBoardForTeam(currentTurn);
+                    renderGrid();
+                }, 300);
+            }
+
+            // PERFECTE BEURT CHECK (3 uit 3)
+            if (turnHits === 3) {
+                setTimeout(() => {
+                    // Je mag nog eens!
+                    turnHits = 0;
+                    const msg = document.getElementById('turn-msg');
+                    msg.innerText = "PERFECT! NOG EENS";
+                    msg.style.color = "#ffd700"; // Gold
+                    updateTurnUI();
+                }, 500);
+            }
+        }
+    }
+
+    function manualPass() {
+        if (isPaused) return;
+        saveState();
+        
+        let misses = 3 - turnHits;
+        if(misses < 0) misses = 0;
+        
+        if(mode === 'solo') scores.soloDarts += misses;
+        else scores[currentTurn + 'Darts'] += misses;
+        
+        updateScoreDisplay();
+        passTurn();
+    }
+
+    function addPoint() {
+        if (mode === 'solo') {
+            scores.solo++;
+        } else {
+            scores[currentTurn]++;
+        }
+        updateScoreDisplay();
+        updateDeckCounter();
+    }
+
+    function passTurn() {
+        if (mode === 'team') {
+            currentTurn = (currentTurn === 'red') ? 'green' : 'red';
+            turnHits = 0; 
+            updateTurnUI();
+            updateDeckCounter();
+            renderGrid(); 
+        } else {
+            // Solo: blijf staan, reset hits voor nieuwe beurt
+            turnHits = 0;
+            updateTurnUI();
+        }
+    }
+
+    function endGameSequence() {
+        stopTimer();
+        const msg = document.getElementById('turn-msg');
+        msg.innerText = "SPEL AFGELOPEN!";
+        msg.style.color = "#fff";
+        
+        document.getElementById('grid').innerHTML = '';
+        document.getElementById('btn-pass').style.display = 'none';
+        document.getElementById('btn-undo').style.display = 'none';
+        document.getElementById('btn-reset').style.display = 'block'; 
+        document.getElementById('btn-reset').innerText = "Terug naar Menu";
+        document.getElementById('timer-hint').innerText = ""; 
+        document.querySelector('.stats-bar').style.display = 'none';
+
+        const timeStr = document.getElementById('game-timer').innerText;
+        let summaryHTML = "";
+
+        if (mode === 'solo') {
+            let avg = scores.soloDarts > 0 ? Math.round((scores.solo / scores.soloDarts) * 100) : 0;
+            summaryHTML = `
+                <div style="color:white; font-size: 1.8rem; margin-bottom: 20px; font-weight:900;">TRAINING VOLTOOID</div>
+                <div class="summary-box">
+                    <div class="sum-row"><span class="sum-label">TIJD</span><span class="sum-val">${timeStr}</span></div>
+                    <div class="sum-row"><span class="sum-label">HITS</span><span class="sum-val">${scores.solo}</span></div>
+                    <div class="sum-row"><span class="sum-label">PIJLEN</span><span class="sum-val">${scores.soloDarts}</span></div>
+                    <div class="sum-row"><span class="sum-label">AVG</span><span class="sum-val">${avg}%</span></div>
+                </div>
+            `;
+        } else {
+            // TEAM MODE
+            let title = "GELIJKSPEL!";
+            let color = "#fff";
+            
+            // Winnaar bepalen (in Once mode wie er 22 heeft, anders wie er het meeste heeft)
+            if (scores.red >= 22) { title = "ROOD WINT!"; color = "var(--team-red)"; }
+            else if (scores.green >= 22) { title = "GROEN WINT!"; color = "var(--accent-green)"; }
+            else if (scores.red > scores.green) { title = "ROOD WINT!"; color = "var(--team-red)"; }
+            else if (scores.green > scores.red) { title = "GROEN WINT!"; color = "var(--accent-green)"; }
+
+            // Avgs berekenen
+            let redAvg = scores.redDarts > 0 ? Math.round((scores.red / scores.redDarts) * 100) : 0;
+            let greenAvg = scores.greenDarts > 0 ? Math.round((scores.green / scores.greenDarts) * 100) : 0;
+
+            summaryHTML = `
+                <div style="color:${color}; font-size: 1.8rem; margin-bottom: 20px; font-weight:900;">${title}</div>
+                <div class="summary-box">
+                    <div class="sum-row" style="justify-content:center; color:#888; font-size:0.8rem; margin-bottom:20px;">
+                        TIJD: ${timeStr}
+                    </div>
+                    
+                    <div class="team-stat-row">
+                        <span style="color:var(--team-red); font-weight:bold;">ROOD</span>
+                        <span></span>
+                        <span style="color:var(--accent-green); font-weight:bold;">GROEN</span>
+                    </div>
+
+                    <div class="team-stat-row">
+                        <span class="val-red">${scores.red}</span>
+                        <span class="sum-label">HITS</span>
+                        <span class="val-green">${scores.green}</span>
+                    </div>
+
+                    <div class="team-stat-row">
+                        <span class="val-red">${scores.redDarts}</span>
+                        <span class="sum-label">PIJLEN</span>
+                        <span class="val-green">${scores.greenDarts}</span>
+                    </div>
+
+                    <div class="team-stat-row">
+                        <span class="val-red">${redAvg}%</span>
+                        <span class="sum-label">AVG</span>
+                        <span class="val-green">${greenAvg}%</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        let summaryContainer = document.createElement('div');
+        summaryContainer.innerHTML = summaryHTML;
+        document.getElementById('grid').appendChild(summaryContainer);
+    }
+
+    function updateDeckCounter() {
+        const counter = document.getElementById('deck-counter');
+        if (gameType === 'once') {
+            let remaining = teamStates[currentTurn].deck.length;
+            remaining += teamStates[currentTurn].balloons.length;
+            counter.innerText = `REST: ${remaining}`;
+        } else {
+            counter.innerText = "";
+        }
+    }
+
+    function updateTurnUI() {
+        const msg = document.getElementById('turn-msg');
+        const hitsEl = document.getElementById('stat-hits');
+        
+        hitsEl.innerText = turnHits;
+        
+        if (mode === 'solo') {
+            document.getElementById('btn-pass').innerText = "VOLGENDE 3 PIJLEN (MIS)";
+            msg.innerText = "RAAK ZE ALLEMAAL!";
+            msg.style.color = "var(--den-blaan-blue)";
+        } else {
+            document.getElementById('btn-pass').innerText = "BEURT DOORGEVEN (MIS)";
+            const boxRed = document.getElementById('box-red');
+            const boxGreen = document.getElementById('box-green');
+            
+            if (currentTurn === 'red') {
+                if(turnHits < 3) {
+                    msg.innerText = "TEAM ROOD AAN ZET";
+                    msg.style.color = "var(--team-red)";
+                }
+                if(boxRed) {
+                    boxRed.classList.add('active');
+                    boxGreen.classList.remove('active');
+                }
+            } else {
+                if(turnHits < 3) {
+                    msg.innerText = "TEAM GROEN AAN ZET";
+                    msg.style.color = "var(--accent-green)";
+                }
+                if(boxGreen) {
+                    boxGreen.classList.add('active');
+                    boxRed.classList.remove('active');
+                }
+            }
+        }
+    }
+
+    // --- TIMER ---
+    function startTimer() {
+        clearInterval(timerInterval);
+        timerSeconds = 0;
+        timerRunning = true;
+        isPaused = false;
+        updateTimerDisplay();
+        
+        const timerEl = document.getElementById('game-timer');
+        timerEl.classList.remove('timer-stopped', 'timer-paused');
+        timerEl.classList.add('timer-running');
+
+        timerInterval = setInterval(() => {
+            if (!isPaused) {
+                timerSeconds++;
+                updateTimerDisplay();
+            }
+        }, 1000);
+    }
+
+    function togglePause() {
+        if (!timerRunning) return; 
+        
+        isPaused = !isPaused;
+        const timerEl = document.getElementById('game-timer');
+        const hintEl = document.getElementById('timer-hint');
+        
+        if (isPaused) {
+            timerEl.classList.remove('timer-running');
+            timerEl.classList.add('timer-paused');
+            hintEl.innerText = "GEPAUZEERD - KLIK OM TE HERVATTEN";
+            hintEl.style.color = "var(--undo-orange)";
+        } else {
+            timerEl.classList.remove('timer-paused');
+            timerEl.classList.add('timer-running');
+            hintEl.innerText = "KLIK TIJD OM TE PAUZEREN";
+            hintEl.style.color = "#f0f0f0";
+        }
+    }
+
+    function stopTimer() {
+        clearInterval(timerInterval);
+        timerRunning = false;
+        const timerEl = document.getElementById('game-timer');
+        timerEl.classList.remove('timer-running', 'timer-paused');
+        timerEl.classList.add('timer-stopped');
+    }
+
+    function updateTimerDisplay() {
+        const minutes = Math.floor(timerSeconds / 60);
+        const seconds = timerSeconds % 60;
+        const display = 
+            (minutes < 10 ? "0" + minutes : minutes) + ":" + 
+            (seconds < 10 ? "0" + seconds : seconds);
+        document.getElementById('game-timer').innerText = display;
+    }
+
+    function confirmExit() {
+        if(confirm("Stoppen en terug naar menu?")) {
+            stopTimer();
+            document.getElementById('game-screen').style.display = 'none';
+            document.getElementById('setup-screen').style.display = 'flex';
+            goToStep('step-mode');
+        }
+    }
+</script>
+
+</body>
+</html>

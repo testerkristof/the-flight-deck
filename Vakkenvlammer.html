@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Vakkenvlammer</title>
+    <link rel="icon" type="image/png" href="/favicon-96x96_VV.png" sizes="96x96" />
+    <link rel="icon" type="image/svg+xml" href="/favicon_VV.svg" />
+    <link rel="shortcut icon" href="/favicon_VV.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon_VV.png" />
+    <meta name="apple-mobile-web-app-title" content="Vakkenvlammer" />
+    <link rel="manifest" href="/site.webmanifest_VV" />
+    <style>
+        :root {
+            --bg-color: #0a0a0a;
+            --card-bg: #161a1e;
+            --den-blaan-blue: #008ccf;
+            --accent-green: #2ecc71;
+            --alert-red: #e74c3c;
+            --undo-orange: #f39c12;
+            --btn-gray: #333;
+            --text-white: #ffffff;
+            --text-gray: #f0f0f0; 
+        }
+
+        body {
+            font-family: 'Arial Black', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-white);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 600px;
+            padding: 15px;
+            text-align: center;
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            justify-content: space-between;
+        }
+
+        .btn-exit-dashboard {
+            margin-bottom: 15px; 
+            background: transparent;
+            border: 1px solid #888; 
+            color: var(--text-gray);
+            padding: 10px 20px;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center; 
+            gap: 10px;
+            align-self: center; 
+            flex-shrink: 0; 
+        }
+
+        .btn-exit-dashboard:hover {
+            border-color: var(--den-blaan-blue);
+            color: var(--den-blaan-blue);
+            transform: translateY(-2px);
+        }
+
+        .mode-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-shrink: 0;
+        }
+
+        .mode-btn {
+            padding: 12px;
+            background: #222;
+            border: 2px solid #444;
+            color: var(--text-gray); 
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+        
+        .mode-btn:active { transform: scale(0.98); }
+
+        .mode-btn.active {
+            border-color: var(--den-blaan-blue);
+            color: white;
+            background: rgba(0, 140, 207, 0.2);
+        }
+
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 5px;
+            background: var(--card-bg);
+            padding: 10px;
+            border-radius: 12px;
+            border: 1px solid var(--den-blaan-blue);
+            margin-bottom: 5px; 
+            flex-shrink: 0;
+        }
+
+        .stat-item { text-align: center; }
+        .stat-value { display: block; font-size: 1rem; color: var(--den-blaan-blue); font-weight: bold; }
+        .stat-label { font-size: 0.7rem; color: var(--text-gray); text-transform: uppercase; letter-spacing: 0.5px; }
+
+        #game-timer {
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+        
+        .timer-paused { 
+            color: var(--undo-orange) !important; 
+            animation: blink-pause 1.5s infinite; 
+        }
+
+        .timer-hint {
+            font-size: 0.7rem;
+            color: #aaa; 
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            height: 15px; 
+            flex-shrink: 0;
+        }
+
+        @keyframes blink-pause {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        @media (max-width: 360px) {
+             .stat-label { font-size: 0.6rem; }
+             .stat-value { font-size: 0.9rem; }
+        }
+
+        #display-box {
+            background: var(--card-bg);
+            flex-grow: 1; 
+            min-height: 150px;
+            max-height: 250px;
+            border-radius: 20px;
+            border: 2px solid var(--den-blaan-blue);
+            box-shadow: 0 0 15px rgba(0, 140, 207, 0.2);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden; 
+        }
+
+        #content-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* --- GAME OVER STIJLEN --- */
+        .go-wrapper {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 5px;
+            box-sizing: border-box;
+        }
+
+        .go-title {
+            color: white;
+            font-size: 1.2rem; 
+            font-weight: 900;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .go-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px 15px;
+            width: 90%;
+            margin-bottom: 10px;
+        }
+
+        .go-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: #222;
+            padding: 5px;
+            border-radius: 8px;
+            border: 1px solid #444;
+        }
+
+        .go-label {
+            color: var(--text-gray);
+            font-size: 0.65rem;
+            text-transform: uppercase;
+        }
+
+        .go-val {
+            color: white;
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .go-avg-box {
+            width: 90%;
+            background: var(--den-blaan-blue);
+            border-radius: 10px;
+            padding: 5px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 5px 15px rgba(0, 140, 207, 0.3);
+            margin-bottom: 10px;
+        }
+
+        .go-avg-label {
+            color: rgba(255,255,255,0.8);
+            font-size: 0.7rem;
+            text-transform: uppercase;
+        }
+
+        .go-avg-val {
+            color: white;
+            font-size: 1.8rem;
+            font-weight: 900;
+            line-height: 1;
+        }
+
+        .go-reset-btn {
+            width: 90%;
+            padding: 10px;
+            background: transparent;
+            border: 1px solid #666;
+            color: var(--text-gray);
+            border-radius: 8px;
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            font-size: 0.75rem;
+            transition: all 0.2s;
+        }
+        .go-reset-btn:hover {
+            background: #333;
+            border-color: #888;
+            color: white;
+        }
+        .go-reset-btn:active {
+            transform: scale(0.98);
+        }
+        /* ------------------------------------------- */
+
+        #target-queue {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            padding: 0 15px;
+            height: 100%;
+            box-sizing: border-box;
+        }
+
+        .target-active {
+            flex: 2;
+            font-size: 4rem;
+            color: var(--text-white);
+            text-shadow: 0 0 15px var(--den-blaan-blue);
+            font-weight: 900;
+            background: rgba(0, 140, 207, 0.1);
+            border-radius: 15px;
+            padding: 10px;
+            margin-right: 10px;
+            border: 2px solid var(--den-blaan-blue);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 80%;
+        }
+        
+        @media (max-height: 500px) and (orientation: landscape) {
+            .target-active { font-size: 3rem; }
+            #display-box { max-height: 140px; margin-bottom: 10px; }
+            .app-container { padding: 10px; }
+            .mode-selector, .stats-bar { margin-bottom: 5px; }
+            .info-text { margin-bottom: 5px; font-size: 0.8rem; }
+        }
+
+        .target-active img {
+            max-width: 90%;
+            max-height: 90%;
+            object-fit: contain;
+        }
+
+        .queue-right {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            gap: 10px;
+            opacity: 0.6;
+            height: 80%;
+            justify-content: space-between;
+        }
+
+        .target-next {
+            font-size: 1.8rem;
+            color: var(--text-gray); 
+            background: #222;
+            padding: 5px;
+            border-radius: 10px;
+            font-weight: bold;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .target-next img {
+            max-height: 90%;
+            max-width: 90%;
+            object-fit: contain;
+        }
+
+        #start-logo {
+            max-width: 80%;
+            max-height: 80%;
+            filter: drop-shadow(0 0 8px var(--den-blaan-blue));
+        }
+
+        .main-btn {
+            background: var(--den-blaan-blue);
+            color: white;
+            border: none;
+            padding: 20px;
+            font-size: 1.3rem;
+            border-radius: 12px;
+            width: 100%;
+            margin-bottom: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+            flex-shrink: 0;
+            box-shadow: 0 4px 0 #005f8f;
+            transition: all 0.1s;
+        }
+        
+        .main-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #005f8f; }
+
+        .action-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: auto auto auto;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-shrink: 0;
+        }
+
+        .score-btn {
+            padding: 15px 5px;
+            font-size: 1.1rem;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+            border: 2px solid #444;
+            transition: transform 0.1s;
+            color: #ccc;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .score-btn:active { transform: translateY(2px); }
+
+        .btn-perfect {
+            background: var(--accent-green);
+            color: #fff;
+            border-color: #1e8a4a;
+            grid-column: 1 / -1; 
+            font-size: 1.3rem;
+            box-shadow: 0 4px 0 #1e8a4a;
+        }
+        .btn-perfect:active { box-shadow: 0 2px 0 #1e8a4a; }
+
+        .btn-miss-1 { background: var(--btn-gray); box-shadow: 0 4px 0 #222; }
+        .btn-miss-1:active { box-shadow: 0 2px 0 #222; }
+        
+        .btn-miss-2 { background: var(--btn-gray); box-shadow: 0 4px 0 #222; }
+        .btn-miss-2:active { box-shadow: 0 2px 0 #222; }
+        
+        .btn-miss-3 { background: var(--btn-gray); color: var(--alert-red); border-color: #552222; box-shadow: 0 4px 0 #222; }
+        .btn-miss-3:active { box-shadow: 0 2px 0 #222; }
+
+        .btn-undo {
+            background: transparent;
+            border: 2px solid var(--undo-orange);
+            color: var(--undo-orange);
+            box-shadow: 0 4px 0 rgba(243, 156, 18, 0.2);
+        }
+        
+        .btn-undo:active { background: rgba(243, 156, 18, 0.2); box-shadow: 0 2px 0 rgba(243, 156, 18, 0.2); }
+        .btn-undo:disabled { border-color: #333; color: #444; cursor: default; background: #222; box-shadow: none; }
+
+        .main-btn:disabled { display: none; }
+
+        .info-text {
+            color: var(--text-gray); 
+            font-size: 1rem;
+            margin-bottom: 10px;
+            display: block;
+            font-style: italic;
+            flex-shrink: 0;
+        }
+        
+        #progress-text { font-size: 1.2rem; color: var(--den-blaan-blue); margin-bottom: 5px; height: 1.2em; font-weight: bold; flex-shrink: 0; }
+        
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: var(--den-blaan-blue);
+            top: -20px;
+            z-index: 15;
+            pointer-events: none;
+            animation: fall 6s linear forwards;
+        }
+        @keyframes fall {
+            to { transform: translateY(105vh) rotate(360deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <button class="btn-exit-dashboard" onclick="window.location.href='index.html'">
+        ← Terug naar Dashboard
+    </button>
+
+    <div class="mode-selector">
+        <button id="mode-free" class="mode-btn active" onclick="handleModeSwitch('free')">Willekeurig</button>
+        <button id="mode-round" class="mode-btn" onclick="handleModeSwitch('round')">De Klok Rond</button>
+    </div>
+
+    <div id="progress-text"></div>
+
+    <div class="stats-bar">
+        <div class="stat-item">
+            <span class="stat-label">Gegooid</span>
+            <span id="score-total" class="stat-value" style="color:white">0</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Raak</span>
+            <span id="score-hits" class="stat-value" style="color:var(--accent-green)">0</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Mis</span>
+            <span id="score-misses" class="stat-value" style="color:var(--alert-red)">0</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Gemiddelde</span>
+            <span id="score-avg" class="stat-value">0%</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Tijd</span>
+            <span id="game-timer" class="stat-value" onclick="togglePause()">00:00</span>
+        </div>
+    </div>
+    
+    <div id="timer-hint" class="timer-hint"></div>
+
+    <div id="display-box">
+        <div id="content-container">
+            <img id="start-logo" src="logo_VV.png" alt="DC Den Blaan">
+        </div>
+    </div>
+
+    <span id="instruction-text" class="info-text" style="display:none;">Gooi 3 pijlen en kies je resultaat:</span>
+
+    <div id="game-buttons-container" class="action-grid" style="display:none;">
+        <button class="score-btn btn-perfect" onclick="recordTurn(0)">3x RAAK</button>
+        <button class="score-btn btn-miss-1" onclick="recordTurn(1)">1x MIS</button>
+        <button class="score-btn btn-miss-2" onclick="recordTurn(2)">2x MIS</button>
+        <button class="score-btn btn-miss-3" onclick="recordTurn(3)">3x MIS</button>
+        <button id="undo-btn" class="score-btn btn-undo" onclick="undoLastTurn()" disabled>↩ STAP TERUG</button>
+    </div>
+    
+    <button id="start-btn" class="main-btn" onclick="startGame()">START SESSIE</button>
+    
+</div>
+
+<script>
+    const allTargets = ["1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","GROENE BULL","RODE BULL"];
+    
+    // State Variables
+    let pool = [];          
+    let queue = [];         
+    let currentMode = 'free';
+    let hits = 0;           
+    let misses = 0;
+    let total = 0;
+    let sessionActive = false;
+    
+    // History voor Undo functie
+    let historyStack = [];
+    
+    // Timer Variables
+    let timerInterval;
+    let timerSeconds = 0;
+    let isPaused = false;
+
+    function blueParty() {
+        for (let i = 0; i < 250; i++) {
+            const confetti = document.createElement('div');
+            confetti.classList.add('confetti');
+            confetti.style.left = Math.random() * 100 + 'vw';
+            confetti.style.animationDuration = (Math.random() * 5 + 1) + 's';
+            confetti.style.opacity = Math.random();
+            document.body.appendChild(confetti);
+            setTimeout(() => confetti.remove(), 8000);
+        }
+    }
+
+    function handleModeSwitch(newMode) {
+        if (newMode === currentMode) return;
+        if (sessionActive) {
+            if(confirm("Wil je van spelmodus wisselen? Je voortgang wordt gereset.")) {
+                setMode(newMode);
+            }
+        } else {
+            setMode(newMode);
+        }
+    }
+
+    function setMode(mode) {
+        currentMode = mode;
+        document.getElementById('mode-free').className = mode === 'free' ? 'mode-btn active' : 'mode-btn';
+        document.getElementById('mode-round').className = mode === 'round' ? 'mode-btn active' : 'mode-btn';
+        performFullReset();
+    }
+
+    // TIMER FUNCTIES
+    function startTimer() {
+        clearInterval(timerInterval);
+        timerSeconds = 0;
+        isPaused = false;
+        
+        const timerEl = document.getElementById('game-timer');
+        timerEl.classList.remove('timer-paused');
+        
+        const hintEl = document.getElementById('timer-hint');
+        hintEl.innerText = "KLIK TIJD OM TE PAUZEREN";
+        hintEl.style.color = "#f0f0f0"; 
+
+        updateTimerDisplay();
+
+        timerInterval = setInterval(() => {
+            if (!isPaused) {
+                timerSeconds++;
+                updateTimerDisplay();
+            }
+        }, 1000);
+    }
+
+    function togglePause() {
+        if (!sessionActive) return; 
+        
+        isPaused = !isPaused;
+        const timerEl = document.getElementById('game-timer');
+        const hintEl = document.getElementById('timer-hint');
+        
+        if (isPaused) {
+            timerEl.classList.add('timer-paused');
+            hintEl.innerText = "GEPAUZEERD - KLIK OM TE HERVATTEN";
+            hintEl.style.color = "var(--undo-orange)";
+        } else {
+            timerEl.classList.remove('timer-paused');
+            hintEl.innerText = "KLIK TIJD OM TE PAUZEREN";
+            hintEl.style.color = "#f0f0f0"; 
+        }
+    }
+
+    function stopTimer() {
+        clearInterval(timerInterval);
+    }
+
+    function updateTimerDisplay() {
+        let m = Math.floor(timerSeconds / 60);
+        let s = timerSeconds % 60;
+        document.getElementById('game-timer').innerText = 
+            `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+    }
+
+    function startGame() {
+        sessionActive = true;
+        hits = 0;
+        misses = 0;
+        total = 0;
+        historyStack = []; 
+        
+        if (currentMode === 'round') {
+            pool = [...allTargets];
+        } else {
+            pool = []; 
+        }
+        
+        queue = [];
+        for(let i=0; i<3; i++) {
+            addToQueue();
+        }
+
+        document.getElementById('start-btn').disabled = true; 
+        document.getElementById('start-btn').style.display = 'none';
+        
+        document.getElementById('game-buttons-container').style.display = 'grid';
+        document.getElementById('instruction-text').style.display = 'block';
+        
+        updateUI();
+        renderQueue();
+        startTimer();
+    }
+
+    function addToQueue() {
+        let nextTarget = "";
+
+        if (currentMode === 'free') {
+            const r = Math.floor(Math.random() * allTargets.length);
+            nextTarget = allTargets[r];
+        } else {
+            if (pool.length > 0) {
+                const r = Math.floor(Math.random() * pool.length);
+                nextTarget = pool[r];
+                pool.splice(r, 1); 
+            } else {
+                nextTarget = null; 
+            }
+        }
+
+        if (nextTarget) {
+            queue.push(nextTarget);
+        }
+    }
+
+    function saveState() {
+        historyStack.push({
+            hits: hits,
+            misses: misses,
+            total: total,
+            queue: [...queue],
+            pool: [...pool],
+        });
+    }
+
+    function undoLastTurn() {
+        if (historyStack.length === 0) return;
+
+        const lastState = historyStack.pop();
+
+        hits = lastState.hits;
+        misses = lastState.misses;
+        total = lastState.total;
+        queue = lastState.queue;
+        pool = lastState.pool;
+
+        updateUI();
+        renderQueue();
+    }
+
+    function recordTurn(missCount) {
+        if (!sessionActive || queue.length === 0) return;
+        if (isPaused) return; 
+
+        saveState(); 
+
+        const currentTarget = queue[0];
+        if (missCount < 3 && currentTarget === "RODE BULL") {
+            blueParty();
+        }
+
+        total += 3;
+        misses += missCount;
+        
+        const hitsMade = 3 - missCount;
+        hits += hitsMade;
+
+        if (hitsMade > 0) {
+            advanceQueue(hitsMade);
+        } else {
+            updateUI(); 
+        }
+    }
+
+    function advanceQueue(steps) {
+        for(let i=0; i<steps; i++) {
+            if(queue.length === 0) break; 
+            queue.shift(); 
+            
+            if (currentMode === 'free' || pool.length > 0) {
+                addToQueue();
+            }
+        }
+
+        if (queue.length === 0 && currentMode === 'round') {
+            blueParty();
+            stopTimer(); 
+            
+            // SHOW SUMMARY
+            const timeStr = document.getElementById('game-timer').innerText;
+            let avg = total > 0 ? Math.round((hits / total) * 100) : 0;
+
+            let summaryHTML = `
+                <div class="go-wrapper">
+                    <div class="go-title">KLAAR!</div>
+                    <div class="go-grid">
+                        <div class="go-item">
+                            <span class="go-label">TIJD</span>
+                            <span class="go-val">${timeStr}</span>
+                        </div>
+                        <div class="go-item">
+                            <span class="go-label">TOTAAL</span>
+                            <span class="go-val">${total}</span>
+                        </div>
+                        <div class="go-item">
+                            <span class="go-label">HITS</span>
+                            <span class="go-val" style="color:var(--accent-green)">${hits}</span>
+                        </div>
+                        <div class="go-item">
+                            <span class="go-label">MISSERS</span>
+                            <span class="go-val" style="color:var(--alert-red)">${misses}</span>
+                        </div>
+                    </div>
+                    <div class="go-avg-box">
+                        <span class="go-avg-label">GEMIDDELDE</span>
+                        <span class="go-avg-val">${avg}%</span>
+                    </div>
+                    <button class="go-reset-btn" onclick="performFullReset()">NIEUWE SESSIE</button>
+                </div>
+            `;
+
+            document.getElementById('content-container').innerHTML = summaryHTML;
+            document.getElementById('instruction-text').style.display = 'none';
+            document.getElementById('game-buttons-container').style.display = 'none';
+            document.getElementById('timer-hint').innerText = "";
+            
+        } else {
+            renderQueue();
+        }
+        
+        updateUI();
+    }
+
+    function getTargetHTML(value) {
+        if (value === "GROENE BULL") {
+            return '<img src="green_bull.png" alt="Groene Bull">';
+        } else if (value === "RODE BULL") {
+            return '<img src="red_bull.png" alt="Rode Bull">';
+        }
+        return value; 
+    }
+
+    function renderQueue() {
+        const container = document.getElementById('content-container');
+        
+        if (queue.length === 0) return;
+
+        const activeItem = queue[0];
+        const next1 = queue.length > 1 ? queue[1] : "-";
+        const next2 = queue.length > 2 ? queue[2] : "-";
+
+        container.innerHTML = `
+            <div id="target-queue">
+                <div class="target-active">
+                    ${getTargetHTML(activeItem)}
+                </div>
+                <div class="queue-right">
+                    <div class="target-next">${getTargetHTML(next1)}</div>
+                    <div class="target-next">${getTargetHTML(next2)}</div>
+                </div>
+            </div>
+        `;
+    }
+
+    function updateUI() {
+        document.getElementById('score-hits').innerText = hits;
+        document.getElementById('score-misses').innerText = misses;
+        document.getElementById('score-total').innerText = total;
+        
+        let avg = 0;
+        if(total > 0) {
+            avg = Math.round((hits / total) * 100);
+        }
+        document.getElementById('score-avg').innerText = avg + "%";
+
+        const undoBtn = document.getElementById('undo-btn');
+        if (historyStack.length > 0) {
+            undoBtn.disabled = false;
+            undoBtn.style.opacity = 1;
+        } else {
+            undoBtn.disabled = true;
+            undoBtn.style.opacity = 0.5;
+        }
+
+        if (currentMode === 'round') {
+            const remaining = pool.length + queue.length;
+            document.getElementById('progress-text').innerText = "Nog te gaan: " + remaining;
+        } else {
+            document.getElementById('progress-text').innerText = "Vrije Training";
+        }
+    }
+
+    function confirmReset() {
+        if(confirm("Alles resetten naar startscherm?")) {
+            performFullReset();
+        }
+    }
+
+    function performFullReset() {
+        stopTimer(); 
+        document.getElementById('game-timer').innerText = "00:00"; 
+        
+        const timerEl = document.getElementById('game-timer');
+        timerEl.classList.remove('timer-paused');
+        document.getElementById('timer-hint').innerText = "";
+
+        sessionActive = false;
+        hits = 0;
+        misses = 0;
+        total = 0;
+        pool = [];
+        queue = [];
+        historyStack = [];
+        isPaused = false;
+        
+        document.getElementById('content-container').innerHTML = '<img id="start-logo" src="logo_VV.png" alt="DC Den Blaan">';
+        
+        const startBtn = document.getElementById('start-btn');
+        startBtn.disabled = false;
+        startBtn.style.display = 'inline-block';
+        startBtn.innerText = currentMode === 'free' ? "START VRIJE TRAINING" : "START DE KLOK ROND";
+        
+        document.getElementById('game-buttons-container').style.display = 'none';
+        document.getElementById('instruction-text').style.display = 'none';
+        
+        updateUI();
+        document.getElementById('progress-text').innerText = "";
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kleurenjacht</title>
+    <link rel="icon" type="image/png" href="/favicon-96x96_KJ.png" sizes="96x96" />
+    <link rel="icon" type="image/svg+xml" href="/favicon_KJ.svg" />
+    <link rel="shortcut icon" href="/favicon_KJ.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon_KJ.png" />
+    <meta name="apple-mobile-web-app-title" content="Kleurenjacht" />
+    <link rel="manifest" href="/site.webmanifest_KJ" />
+    <style>
+        :root {
+            --bg-color: #0a0a0a;
+            --card-bg: #161a1e;
+            --den-blaan-blue: #008ccf;
+            --accent-green: #2ecc71;
+            --team-red: #e74c3c;
+            --undo-orange: #f39c12;
+            --btn-gray: #333;
+            --text-white: #ffffff;
+            --text-gray: #a0a6b5;
+        }
+
+        body {
+            font-family: 'Arial Black', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-white);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            
+            /* --- MOBIELE FIXES START --- */
+            min-height: 100vh;
+            min-height: 100dvh;
+            overscroll-behavior: none;
+            touch-action: manipulation;
+            /* --- MOBIELE FIXES EINDE --- */
+            
+            user-select: none;
+            overflow: hidden;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 600px;
+            padding: 10px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            
+            /* --- LAYOUT FIXES START --- */
+            height: 100vh;
+            height: 100dvh;
+            padding-bottom: env(safe-area-inset-bottom);
+            justify-content: space-between; /* Verdeel ruimte netjes */
+            overflow: hidden;
+            box-sizing: border-box;
+            /* --- LAYOUT FIXES EINDE --- */
+            
+            position: relative;
+            z-index: 10;
+        }
+
+        /* --- SETUP SCREEN STYLES (Menu) --- */
+        #setup-screen {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            flex-grow: 1;
+            gap: 15px;
+            height: 100%;
+            overflow-y: auto;
+        }
+
+        .menu-title {
+            color: var(--den-blaan-blue);
+            font-size: 2rem;
+            text-transform: uppercase;
+            margin: 0;
+            text-shadow: 0 0 15px rgba(0, 140, 207, 0.5);
+            line-height: 1.1;
+        }
+        .btn-exit-dashboard {
+            margin-top: 20px;
+            background: transparent;
+            border: 1px solid #444;
+            color: var(--text-gray);
+            padding: 10px 20px;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-exit-dashboard:hover {
+            border-color: var(--den-blaan-blue);
+            color: var(--den-blaan-blue);
+            transform: translateY(-2px);
+        }
+        
+        .menu-logo {
+            max-height: 150px; 
+            width: auto;
+            margin: 10px 0;
+            filter: drop-shadow(0 0 15px var(--den-blaan-blue));
+            animation: float 4s ease-in-out infinite;
+            border-radius: 20px;
+        }
+        
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .setup-instruction {
+            font-size: 0.9rem;
+            color: var(--text-gray);
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .starter-container {
+            width: 100%;
+            max-width: 400px;
+            margin-bottom: 10px;
+        }
+
+        .starter-buttons {
+            display: flex;
+            gap: 15px;
+            width: 100%;
+        }
+
+        .starter-btn {
+            flex: 1;
+            padding: 15px;
+            border-radius: 12px;
+            border: 2px solid #444;
+            background: #222;
+            color: #888;
+            font-size: 1rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s;
+            opacity: 0.5;
+        }
+
+        .starter-btn.active { opacity: 1; border-color: white; transform: scale(1.05); color: white; }
+        .starter-btn.team-red.active { background: var(--team-red); box-shadow: 0 0 15px var(--team-red); }
+        .starter-btn.team-green.active { background: var(--accent-green); box-shadow: 0 0 15px var(--accent-green); }
+
+        .goal-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .goal-btn {
+            background: #222;
+            border: 2px solid var(--den-blaan-blue);
+            color: white;
+            padding: 15px;
+            font-size: 1.3rem;
+            border-radius: 15px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.1s;
+        }
+        
+        .goal-btn:active { transform: scale(0.95); background: var(--den-blaan-blue); }
+        .goal-btn-wide { grid-column: 1 / -1; background: rgba(0, 140, 207, 0.1); }
+
+
+        /* --- GAME BOARD STYLES --- */
+        #game-board {
+            display: none; 
+            flex-direction: column;
+            flex-grow: 1;
+            /* Zorgt dat elementen de ruimte verdelen */
+            justify-content: space-between; 
+            height: 100%;
+            padding-bottom: 5px;
+        }
+
+        .game-header-compact {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 5px 0 5px 0;
+            border-bottom: 2px solid var(--den-blaan-blue);
+            margin-bottom: 5px;
+            flex-shrink: 0; /* Header mag niet krimpen */
+            width: 100%;
+        }
+
+        .header-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .game-logo-small { height: 30px; width: auto; border-radius: 0; }
+        .game-title-small {
+            color: var(--den-blaan-blue);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            margin: 0;
+            font-weight: bold;
+            line-height: 1;
+        }
+
+        .header-btn {
+            background: transparent;
+            border: 1px solid #444;
+            color: var(--text-gray);
+            border-radius: 8px;
+            padding: 5px 10px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            min-width: 60px;
+        }
+        .header-btn:active { background: #222; }
+        .header-spacer { width: 60px; }
+
+        .info-bar {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 5px;
+            color: var(--text-gray);
+            flex-shrink: 0;
+        }
+
+        .target-display {
+            background: #222;
+            padding: 2px 15px;
+            border-radius: 10px;
+            border: 2px solid #444; 
+            color: var(--den-blaan-blue);
+            font-size: 1.2rem;
+            font-weight: 900;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+        }
+
+        /* FLEX SCOREBORD */
+        .scoreboard {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 5px;
+            /* Dit zorgt dat het scorebord krimpt als het moet */
+            flex-grow: 1;
+            flex-shrink: 1;
+            min-height: 0; /* Cruciaal voor flexbox shrinking */
+            max-height: 30vh; /* Beperk de hoogte */
+            overflow: hidden;
+        }
+
+        .team-card {
+            flex: 1;
+            background: var(--card-bg);
+            border-radius: 15px;
+            border: 2px solid #333;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.3s;
+            position: relative;
+            opacity: 0.5;
+            padding: 5px;
+        }
+
+        .team-card.active {
+            opacity: 1;
+            transform: scale(1.02);
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.6);
+            z-index: 5;
+            border-width: 3px;
+        }
+
+        .team-red.active { border-color: var(--team-red); background: rgba(231, 76, 60, 0.1); }
+        .team-green.active { border-color: var(--accent-green); background: rgba(46, 204, 113, 0.1); }
+
+        .team-name { font-size: 0.8rem; color: var(--text-gray); text-transform: uppercase; margin-bottom: 2px; }
+        
+        /* Font size past zich iets aan */
+        .team-score { font-size: 3.5rem; line-height: 1; font-weight: 900; }
+        
+        .score-red { color: var(--team-red); text-shadow: 0 0 10px rgba(231, 76, 60, 0.3); }
+        .score-green { color: var(--accent-green); text-shadow: 0 0 10px rgba(46, 204, 113, 0.3); }
+
+        .dart-indicators {
+            display: flex;
+            gap: 5px;
+            margin-top: 5px;
+            height: 12px;
+        }
+
+        .dart-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #333;
+            border: 1px solid #555;
+        }
+
+        .team-red .dart-dot.ready { background: var(--team-red); border-color: var(--team-red); box-shadow: 0 0 5px var(--team-red); }
+        .team-green .dart-dot.ready { background: var(--accent-green); border-color: var(--accent-green); box-shadow: 0 0 5px var(--accent-green); }
+
+        .action-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: auto auto;
+            gap: 8px;
+            margin-bottom: 5px; 
+            flex-shrink: 0; /* Knoppen mogen niet krimpen */
+        }
+
+        .game-btn {
+            padding: 10px 5px;
+            font-size: 0.9rem;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+            border: 2px solid #444;
+            color: #fff;
+            transition: transform 0.1s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 60px; /* Iets minder hoog */
+        }
+
+        .game-btn:active { transform: translateY(2px); }
+        .game-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+        .game-btn span { font-size: 0.6rem; opacity: 0.7; font-weight: normal; margin-top: 2px; }
+
+        .btn-double { background: var(--den-blaan-blue); border-color: #005f8f; }
+        .btn-triple { background: #9b59b6; border-color: #8e44ad; } 
+        .btn-opponent { background: #333; border-color: var(--alert-red); color: var(--alert-red); }
+        .btn-miss { background: #222; color: #888; }
+
+        /* De Undo knop onderaan */
+        .btn-undo-bottom {
+            background: transparent;
+            border: 2px solid var(--undo-orange);
+            color: var(--undo-orange);
+            width: 100%;
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            margin-bottom: 0;
+            display: block;
+            flex-shrink: 0; /* Mag niet krimpen */
+        }
+        .btn-undo-bottom:active { background: rgba(243, 156, 18, 0.1); transform: translateY(2px); }
+        .btn-undo-bottom:disabled { opacity: 0.3; border-color: #444; color: #666; cursor: default; }
+
+        /* De Nieuw Spel knop (vervangt Undo bij einde) */
+        .btn-new-game {
+            background: var(--accent-green);
+            border: 2px solid #1e8a4a;
+            color: white;
+            width: 100%;
+            padding: 15px;
+            border-radius: 12px;
+            font-size: 1.2rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            cursor: pointer;
+            margin-bottom: 0;
+            display: none; /* Verborgen tot einde */
+            box-shadow: 0 0 15px rgba(46, 204, 113, 0.4);
+            animation: pulse-btn 2s infinite;
+            flex-shrink: 0;
+        }
+        .btn-new-game:active { transform: scale(0.98); }
+
+        @keyframes pulse-btn {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.7); }
+            70% { transform: scale(1.02); box-shadow: 0 0 0 10px rgba(46, 204, 113, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(46, 204, 113, 0); }
+        }
+
+        #turn-message {
+            min-height: 30px;
+            color: var(--text-white);
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+            text-shadow: 0 0 15px rgba(255,255,255,0.2);
+            font-weight: 900;
+            text-transform: uppercase;
+            flex-shrink: 0;
+        }
+
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            top: -20px;
+            z-index: 100;
+            pointer-events: none;
+            animation: fall 6s linear forwards;
+        }
+        @keyframes fall {
+            to { transform: translateY(105vh) rotate(360deg); opacity: 0; }
+        }
+
+        .winner-text {
+            font-size: 2rem !important;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+        /* --- TABLET / LANDSCAPE OPTIMALISATIE --- */
+        @media (max-height: 800px) {
+            .menu-logo { max-height: 80px; }
+            .team-score { font-size: 3rem; }
+            .team-name { font-size: 0.7rem; }
+            
+            .game-btn {
+                min-height: 50px;
+                padding: 5px;
+            }
+            .action-grid { gap: 5px; }
+            .scoreboard { max-height: 25vh; }
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+
+    <div id="setup-screen">
+        <button class="btn-exit-dashboard" onclick="window.location.href='index.html'">
+            ← Terug naar Dashboard
+        </button>
+        <h1 class="menu-title">Kleurenjacht</h1>
+        
+        <img src="Afbeelding voor favicon Kleurenjacht.png" alt="Kleurenjacht Logo" class="menu-logo">
+        
+        <div class="starter-container">
+            <div class="setup-instruction">Wie heeft de bull gewonnen?</div>
+            <div class="starter-buttons">
+                <button id="btn-start-red" class="starter-btn team-red" onclick="setStarter('red')">ROOD</button>
+                <button id="btn-start-green" class="starter-btn team-green" onclick="setStarter('green')">GROEN</button>
+            </div>
+        </div>
+
+        <div class="setup-instruction">Kies het einddoel</div>
+        
+        <div class="goal-grid">
+            <button class="goal-btn" onclick="initGame(10)">10</button>
+            <button class="goal-btn" onclick="initGame(20)">20</button>
+            <button class="goal-btn" onclick="initGame(25)">25</button>
+            <button class="goal-btn" onclick="initGame(50)">50</button>
+            <button class="goal-btn goal-btn-wide" onclick="initGame(100)">100</button>
+        </div>
+    </div>
+
+    <div id="game-board">
+        <div class="game-header-compact">
+            <button class="header-btn" onclick="confirmReset()">MENU</button>
+            
+            <div class="header-center">
+                <img src="logo_KJ.png" alt="Logo" class="game-logo-small">
+                <h2 class="game-title-small">Kleurenjacht</h2>
+            </div>
+            
+            <div class="header-spacer"></div>
+        </div>
+
+        <div class="info-bar">
+            <span class="target-display" id="target-label">DOEL: 0</span>
+        </div>
+
+        <div id="turn-message">Team Rood begint!</div>
+
+        <div class="scoreboard">
+            <div id="card-red" class="team-card team-red active">
+                <div class="team-name">Team Rood</div>
+                <div id="score-red" class="team-score score-red">0</div>
+                <div class="dart-indicators" id="dots-red">
+                    <div class="dart-dot ready"></div>
+                    <div class="dart-dot ready"></div>
+                    <div class="dart-dot ready"></div>
+                </div>
+            </div>
+
+            <div id="card-green" class="team-card team-green">
+                <div class="team-name">Team Groen</div>
+                <div id="score-green" class="team-score score-green">0</div>
+                <div class="dart-indicators" id="dots-green">
+                    <div class="dart-dot ready"></div>
+                    <div class="dart-dot ready"></div>
+                    <div class="dart-dot ready"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="action-grid" id="action-buttons">
+            <button class="game-btn btn-double" onclick="handleScore('double')">
+                Eigen Dubbel
+                <span>+1 PUNT</span>
+            </button>
+            <button class="game-btn btn-triple" onclick="handleScore('triple')">
+                Eigen Triple
+                <span>+3 PUNTEN</span>
+            </button>
+            <button class="game-btn btn-opponent" onclick="handleScore('opponent')">
+                Kleur Tegenstander
+                <span>+1 VOOR HUN</span>
+            </button>
+            <button class="game-btn btn-miss" onclick="handleScore('miss')">
+                Mis / Single
+                <span>0 PUNTEN</span>
+            </button>
+        </div>
+
+        <button id="undo-btn" class="btn-undo-bottom" onclick="undoLast()">↩ STAP TERUG</button>
+        <button id="btn-new-game" class="btn-new-game" onclick="resetToMenu()">NIEUW SPEL SPELEN</button>
+
+    </div>
+</div>
+
+<script>
+    // --- MOBIELE FIX ---
+    document.addEventListener('touchstart', function() {}, {passive: true});
+
+    // Global Config
+    let startingTeam = 'red'; // Default starter
+
+    // Game State
+    let state = {
+        scores: { red: 0, green: 0 },
+        currentTeam: 'red',
+        dartsLeft: 3,
+        targetScore: 20,
+        gameActive: false
+    };
+
+    let historyStack = [];
+
+    function setStarter(team) {
+        startingTeam = team;
+        document.getElementById('btn-start-red').className = 
+            team === 'red' ? 'starter-btn team-red active' : 'starter-btn team-red';
+        document.getElementById('btn-start-green').className = 
+            team === 'green' ? 'starter-btn team-green active' : 'starter-btn team-green';
+    }
+
+    function triggerConfetti(color) {
+        for (let i = 0; i < 200; i++) {
+            const confetti = document.createElement('div');
+            confetti.classList.add('confetti');
+            confetti.style.backgroundColor = color;
+            confetti.style.left = Math.random() * 100 + 'vw';
+            confetti.style.animationDuration = (Math.random() * 3 + 2) + 's';
+            confetti.style.opacity = Math.random();
+            document.body.appendChild(confetti);
+            setTimeout(() => confetti.remove(), 6000);
+        }
+    }
+
+    function initGame(target) {
+        state.targetScore = target;
+        state.scores = { red: 0, green: 0 };
+        state.currentTeam = startingTeam; 
+        state.dartsLeft = 3;
+        state.gameActive = true;
+        historyStack = [];
+
+        document.getElementById('setup-screen').style.display = 'none';
+        document.getElementById('game-board').style.display = 'flex';
+        document.getElementById('target-label').innerText = "DOEL: " + target;
+        
+        // Reset buttons status
+        toggleButtons(true);
+        document.getElementById('undo-btn').style.display = 'block';
+        document.getElementById('btn-new-game').style.display = 'none';
+        document.getElementById('turn-message').classList.remove('winner-text');
+        
+        updateUI();
+    }
+
+    function handleScore(type) {
+        if (!state.gameActive) return;
+
+        saveState();
+
+        let points = 0;
+        let scoreTeam = state.currentTeam;
+
+        if (type === 'double') {
+            points = 1;
+        } else if (type === 'triple') {
+            points = 3;
+        } else if (type === 'opponent') {
+            points = 1;
+            scoreTeam = state.currentTeam === 'red' ? 'green' : 'red';
+        } else {
+            points = 0;
+        }
+
+        state.scores[scoreTeam] += points;
+
+        if (state.scores[scoreTeam] >= state.targetScore) {
+            state.scores[scoreTeam] = state.targetScore; 
+            endGame(scoreTeam);
+        }
+
+        state.dartsLeft--;
+
+        if (state.gameActive && state.dartsLeft <= 0) {
+            switchTurn();
+        }
+
+        updateUI();
+    }
+
+    function switchTurn() {
+        state.currentTeam = state.currentTeam === 'red' ? 'green' : 'red';
+        state.dartsLeft = 3;
+    }
+
+    function endGame(winner) {
+        state.gameActive = false;
+        
+        const msg = document.getElementById('turn-message');
+        const color = winner === 'red' ? '#e74c3c' : '#2ecc71';
+        const name = winner === 'red' ? 'TEAM ROOD' : 'TEAM GROEN';
+
+        msg.innerText = name + " WINT!";
+        msg.style.color = color;
+        msg.classList.add('winner-text');
+
+        triggerConfetti(color);
+        toggleButtons(false);
+
+        // Wissel knoppen
+        document.getElementById('undo-btn').style.display = 'none';
+        document.getElementById('btn-new-game').style.display = 'block';
+    }
+
+    function toggleButtons(enable) {
+        const btns = document.getElementById('action-buttons').getElementsByTagName('button');
+        for(let btn of btns) {
+            btn.disabled = !enable;
+        }
+    }
+
+    function saveState() {
+        historyStack.push(JSON.parse(JSON.stringify(state)));
+        if (historyStack.length > 20) historyStack.shift(); 
+    }
+
+    function undoLast() {
+        if (!state.gameActive && historyStack.length > 0) {
+            toggleButtons(true);
+            document.getElementById('turn-message').classList.remove('winner-text');
+            state.gameActive = true; 
+            document.getElementById('undo-btn').style.display = 'block';
+            document.getElementById('btn-new-game').style.display = 'none';
+        }
+        
+        if (historyStack.length === 0) return;
+        state = historyStack.pop();
+        updateUI();
+    }
+
+    function updateUI() {
+        document.getElementById('score-red').innerText = state.scores.red;
+        document.getElementById('score-green').innerText = state.scores.green;
+
+        const cardRed = document.getElementById('card-red');
+        const cardGreen = document.getElementById('card-green');
+        const msg = document.getElementById('turn-message');
+
+        if (state.gameActive) {
+            if (state.currentTeam === 'red') {
+                cardRed.classList.add('active');
+                cardGreen.classList.remove('active');
+                msg.innerText = "TEAM ROOD GOOIT";
+                msg.style.color = "var(--team-red)";
+            } else {
+                cardGreen.classList.add('active');
+                cardRed.classList.remove('active');
+                msg.innerText = "TEAM GROEN GOOIT";
+                msg.style.color = "var(--accent-green)";
+            }
+        }
+
+        updateDots('red');
+        updateDots('green');
+
+        // Update Undo knop status
+        const undoBtn = document.getElementById('undo-btn');
+        if (historyStack.length > 0) {
+            undoBtn.disabled = false;
+            undoBtn.style.opacity = 1;
+        } else {
+            undoBtn.disabled = true;
+            undoBtn.style.opacity = 0.5;
+        }
+    }
+
+    function updateDots(team) {
+        const container = document.getElementById('dots-' + team);
+        const dots = container.getElementsByClassName('dart-dot');
+        
+        if (team !== state.currentTeam && state.gameActive) {
+            for (let dot of dots) {
+                dot.className = 'dart-dot';
+                dot.style.opacity = "0.2";
+            }
+            return;
+        }
+
+        if (!state.gameActive) {
+             for (let dot of dots) dot.style.opacity = "0";
+             return;
+        }
+
+        for (let i = 0; i < 3; i++) {
+            dots[i].style.opacity = "1";
+            if (i < state.dartsLeft) {
+                dots[i].className = 'dart-dot ready';
+            } else {
+                dots[i].className = 'dart-dot';
+            }
+        }
+    }
+
+    function confirmReset() {
+        if(confirm("Terug naar het menu? Huidig spel wordt gewist.")) {
+            resetToMenu();
+        }
+    }
+
+    function resetToMenu() {
+        document.getElementById('setup-screen').style.display = 'flex';
+        document.getElementById('game-board').style.display = 'none';
+        document.getElementById('turn-message').classList.remove('winner-text');
+    }
+</script>
+</body>
+</html>

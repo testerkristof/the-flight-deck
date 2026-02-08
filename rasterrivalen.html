@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Raster-Rivalen</title>
+    <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
+    <meta name="apple-mobile-web-app-title" content="Raster-Rivalen" />
+    
+    <style>
+        :root {
+            --bg-color: #0a0a0a;
+            --card-bg: #161a1e;
+            --den-blaan-blue: #008ccf; 
+            --accent-orange: #e67e22;  
+            --undo-orange: #f39c12;    
+            --text-white: #ffffff;
+            --text-gray: #a0a6b5;
+        }
+
+        body {
+            font-family: 'Arial Black', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-white);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            min-height: 100dvh;
+            overscroll-behavior: none;
+            touch-action: manipulation;
+            user-select: none;
+            overflow: hidden;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 600px;
+            padding: 10px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            height: 100dvh;
+            padding-bottom: env(safe-area-inset-bottom);
+            justify-content: space-between; 
+            overflow: hidden;
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        /* --- SETUP SCREEN --- */
+        #setup-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            gap: 15px;
+            overflow-y: auto; 
+        }
+
+        .menu-title {
+            color: var(--den-blaan-blue);
+            font-size: 2.2rem;
+            text-transform: uppercase;
+            margin: 0;
+            text-shadow: 0 0 15px rgba(0, 140, 207, 0.5);
+            letter-spacing: 2px;
+        }
+
+        .menu-logo {
+            max-height: 100px;
+            width: auto;
+            margin: 5px 0;
+            filter: drop-shadow(0 0 15px var(--den-blaan-blue));
+            animation: float 4s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .setup-instruction {
+            font-size: 1rem;
+            color: var(--text-gray);
+            margin-bottom: 2px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .mode-buttons, .starter-buttons {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+            max-width: 400px;
+            margin-bottom: 10px;
+        }
+
+        .mode-btn, .starter-btn {
+            flex: 1;
+            padding: 15px;
+            border-radius: 12px;
+            border: 2px solid #444;
+            background: #222;
+            color: #888;
+            font-size: 0.9rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .mode-btn.active, .starter-btn.active { 
+            border-color: white; 
+            color: white; 
+            transform: scale(1.05);
+            opacity: 1;
+        }
+        
+        .mode-btn.active { background: rgba(0, 140, 207, 0.2); border-color: var(--den-blaan-blue); }
+        .starter-btn.team-x.active { background: rgba(0, 140, 207, 0.2); border-color: var(--den-blaan-blue); box-shadow: 0 0 15px var(--den-blaan-blue); }
+        .starter-btn.team-o.active { background: rgba(230, 126, 34, 0.2); border-color: var(--accent-orange); box-shadow: 0 0 15px var(--accent-orange); }
+
+        .start-match-btn {
+            background: var(--den-blaan-blue);
+            color: white;
+            padding: 20px 40px;
+            border-radius: 50px;
+            font-size: 1.2rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            border: none;
+            cursor: pointer;
+            margin-top: 10px;
+            box-shadow: 0 0 20px rgba(0, 140, 207, 0.4);
+            transition: transform 0.2s;
+            width: 100%;
+            max-width: 400px;
+        }
+        .start-match-btn:active { transform: scale(0.95); }
+
+        .btn-exit-dashboard {
+            margin-bottom: 10px;
+            background: transparent;
+            border: 1px solid #444;
+            color: var(--text-gray);
+            padding: 10px 20px;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            align-self: center;
+            flex-shrink: 0;
+        }
+
+        /* --- GAME BOARD --- */
+        #game-board-container {
+            display: none; 
+            flex-direction: column;
+            height: 100%;
+            justify-content: space-between; 
+            padding-bottom: 5px;
+        }
+
+        .game-header-compact {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #333;
+            flex-shrink: 0;
+        }
+
+        .header-center { display: flex; flex-direction: column; align-items: center; }
+        .game-logo-small { height: 35px; width: auto; }
+        .game-title-small { font-size: 1rem; color: var(--den-blaan-blue); margin: 0; line-height: 1; }
+
+        .header-btn-small {
+            background: transparent;
+            border: 1px solid #444;
+            color: var(--text-gray);
+            border-radius: 8px;
+            padding: 5px 10px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            min-width: 60px;
+        }
+
+        /* SCOREBORD */
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--card-bg);
+            padding: 10px 15px;
+            border-radius: 15px;
+            border: 2px solid #333;
+            margin-bottom: 5px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            flex-shrink: 0;
+        }
+
+        .player-score {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100px; 
+            opacity: 0.3; 
+            transition: all 0.3s;
+            padding: 5px;
+            border-radius: 10px;
+        }
+
+        .player-score.active { 
+            opacity: 1; 
+            background: rgba(255,255,255,0.05);
+            transform: scale(1.05); 
+            border: 1px solid #444;
+        }
+        
+        .p-label { font-size: 0.6rem; color: var(--text-gray); margin-bottom: 2px; text-transform: uppercase; font-weight: bold; }
+        .p-icon { font-size: 2rem; font-weight: 900; line-height: 1; margin: 0; }
+        .p-points { font-size: 0.8rem; font-weight: normal; margin-top: 5px; color: #ccc; }
+
+        .score-x .p-icon { color: var(--den-blaan-blue); text-shadow: 0 0 10px rgba(0, 140, 207, 0.4); }
+        .score-o .p-icon { color: var(--accent-orange); text-shadow: 0 0 10px rgba(230, 126, 34, 0.4); }
+
+        .vs-logo { font-size: 1.2rem; font-weight: bold; color: #444; font-style: italic; }
+
+        /* DART INDICATORS (BOLLETJES) */
+        .dart-tracker {
+            display: flex;
+            gap: 5px;
+            margin-top: 5px;
+            height: 10px;
+        }
+        
+        .dart-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: #333;
+        }
+        
+        .player-score.active .dart-dot.available {
+            background: white;
+            box-shadow: 0 0 5px white;
+        }
+
+        /* CONTAINER VOOR BORD + OVERLAY */
+        .board-wrapper {
+            position: relative;
+            width: 100%;
+            max-height: 45vh;
+            aspect-ratio: 1;
+            margin: 0 auto 5px auto;
+            flex-shrink: 1;
+            min-height: 0;
+        }
+
+        /* THE GRID */
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr); 
+            gap: 10px;
+            width: 100%;
+            height: 100%;
+            padding: 5px;
+            box-sizing: border-box;
+        }
+
+        /* CPU Overlay (Nu over de wrapper heen) */
+        .cpu-thinking-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            z-index: 50;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 15px;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            backdrop-filter: blur(2px);
+        }
+
+        .cell {
+            background: #1a1a1a;
+            border: 2px solid #333;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            font-weight: bold;
+            color: #555;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s;
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.8);
+            overflow: hidden; 
+            padding: 5px; 
+            box-sizing: border-box;
+        }
+
+        .cell img {
+            width: auto; height: auto;
+            max-width: 80%; max-height: 80%;
+            object-fit: contain; 
+        }
+
+        .cell:active { transform: scale(0.95); }
+        
+        .cell.taken-x {
+            border-color: var(--den-blaan-blue);
+            background: rgba(0, 140, 207, 0.15);
+            color: var(--den-blaan-blue);
+            text-shadow: 0 0 15px var(--den-blaan-blue);
+        }
+        
+        .cell.taken-o {
+            border-color: var(--accent-orange);
+            background: rgba(230, 126, 34, 0.15);
+            color: var(--accent-orange);
+            text-shadow: 0 0 15px var(--accent-orange);
+        }
+
+        .cell-number {
+            position: absolute; top: 5px; right: 8px;
+            font-size: 0.9rem; color: #666;
+            font-family: Arial, sans-serif; font-weight: normal;
+        }
+        .cell.taken-x .cell-number, .cell.taken-o .cell-number { opacity: 0.5; }
+
+        .cell.winner {
+            background: #fff !important; color: #000 !important;
+            border-color: #fff !important;
+            animation: pulse-win 1s infinite;
+        }
+
+        @keyframes pulse-win {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        /* CONTROLS */
+        .controls {
+            display: flex; gap: 10px; width: 100%;
+            margin-top: auto; margin-bottom: 0; 
+            flex-shrink: 0; padding-bottom: 5px;
+        }
+
+        .btn-ctrl {
+            flex: 1; padding: 18px;
+            border-radius: 12px; border: 2px solid #444;
+            background: #222; color: white;
+            font-size: 1rem; font-weight: bold;
+            text-transform: uppercase; cursor: pointer;
+            transition: transform 0.1s;
+        }
+        .btn-ctrl:active { transform: translateY(2px); }
+
+        .btn-pass { background: #333; border-color: #555; color: #aaa; }
+        .btn-reset { background: var(--den-blaan-blue); border-color: #005f8f; display: none; box-shadow: 0 0 15px rgba(0, 140, 207, 0.3); }
+
+        .btn-undo {
+            background: transparent;
+            border: 2px solid var(--undo-orange);
+            color: var(--undo-orange);
+        }
+        .btn-undo:active { background: rgba(243, 156, 18, 0.1); }
+        .btn-undo:disabled { opacity: 0.3; border-color: #444; color: #666; cursor: default; }
+
+        .message-box {
+            min-height: 30px; margin-bottom: 5px;
+            font-size: 1.1rem; color: var(--den-blaan-blue);
+            text-transform: uppercase; letter-spacing: 1px;
+            font-weight: bold; flex-shrink: 0;
+        }
+
+        .confetti {
+            position: absolute; width: 10px; height: 10px;
+            top: -20px; z-index: 100; pointer-events: none;
+            animation: fall 6s linear forwards;
+        }
+        @keyframes fall { to { transform: translateY(105vh) rotate(360deg); opacity: 0; } }
+
+        @media (max-height: 800px) {
+            .menu-logo { max-height: 80px; }
+            .board-wrapper { max-height: 45vh; }
+            .btn-ctrl { padding: 12px; font-size: 0.9rem; }
+            .p-icon { font-size: 1.8rem; }
+            .game-header { padding: 5px 20px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <div id="setup-screen">
+        <button class="btn-exit-dashboard" onclick="window.location.href='index.html'">
+            ← Terug naar Dashboard
+        </button>
+
+        <h1 class="menu-title">Raster-Rivalen</h1>
+        <img src="Afbeelding voor favicon Raster-Rivalen.png" alt="Raster-Rivalen Logo" class="menu-logo">
+        
+        <div class="setup-instruction">Kies Spelmodus</div>
+        <div class="mode-buttons">
+            <button id="mode-pvc" class="mode-btn active" onclick="setGameMode('pvc')">Tegen Dartron</button>
+            <button id="mode-pvp" class="mode-btn" onclick="setGameMode('pvp')">2 Spelers</button>
+        </div>
+
+        <div class="setup-instruction">Wie mag er beginnen?</div>
+        <div class="starter-buttons">
+            <button id="btn-start-x" class="starter-btn team-x active" onclick="setStarter('X')">TEAM X</button>
+            <button id="btn-start-o" class="starter-btn team-o" onclick="setStarter('O')">TEAM O</button>
+        </div>
+
+        <button class="start-match-btn" onclick="initGame()">START HET DUEL</button>
+    </div>
+
+    <div id="game-board-container">
+        
+        <div class="game-header-compact">
+            <button class="header-btn-small" onclick="confirmReset()">MENU</button>
+            <div class="header-center">
+                <img src="logo_RR.png" alt="Logo" class="game-logo-small">
+                <h2 class="game-title-small">RASTER-RIVALEN</h2>
+            </div>
+            <div style="width: 50px;"></div>
+        </div>
+
+        <div class="game-header">
+            <div id="p1-panel" class="player-score score-x">
+                <span class="p-label" id="label-x">SPELER</span>
+                <span class="p-icon">X</span>
+                <span class="p-points" id="score-x">0</span>
+                <div class="dart-tracker" id="dots-x">
+                    <div class="dart-dot"></div><div class="dart-dot"></div><div class="dart-dot"></div>
+                </div>
+            </div>
+            
+            <div class="vs-logo">VS</div>
+            
+            <div id="p2-panel" class="player-score score-o">
+                <span class="p-label" id="label-o">DARTRON</span>
+                <span class="p-icon">O</span>
+                <span class="p-points" id="score-o">0</span>
+                <div class="dart-tracker" id="dots-o">
+                    <div class="dart-dot"></div>
+                    </div>
+            </div>
+        </div>
+
+        <div id="status-msg" class="message-box">TEAM X BEGINT</div>
+
+        <div class="board-wrapper">
+            <div class="game-board" id="board"></div>
+            
+            <div id="cpu-overlay" class="cpu-thinking-overlay">
+                <div>DARTRON MIKT...</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button id="btn-pass" class="btn-ctrl btn-pass" onclick="handleMiss()">MIS (1 Pijl)</button>
+            <button id="btn-undo" class="btn-ctrl btn-undo" onclick="undoLastMove()" disabled>↩ STAP TERUG</button>
+            <button id="btn-reset" class="btn-ctrl btn-reset" onclick="resetToMenu()">NIEUW DUEL</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    document.addEventListener('touchstart', function() {}, {passive: true});
+
+    const possibleTargets = ["1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","GROENE BULL","RODE BULL"];
+    
+    // --- STATE VARIABLES ---
+    let gridValues = [];
+    let boardState = Array(9).fill(null); 
+    let startingPlayer = 'X'; 
+    let currentPlayer = 'X';
+    let scores = { X: 0, O: 0 };
+    let gameActive = false;
+    let historyStack = []; 
+    let gameMode = 'pvc'; 
+    
+    let dartsThrown = 0; 
+
+    // --- SETUP FUNCTIONS ---
+    function setGameMode(mode) {
+        gameMode = mode;
+        document.getElementById('mode-pvc').className = mode === 'pvc' ? 'mode-btn active' : 'mode-btn';
+        document.getElementById('mode-pvp').className = mode === 'pvp' ? 'mode-btn active' : 'mode-btn';
+        
+        // Label update in setup
+        if(mode === 'pvc') {
+            document.getElementById('mode-pvc').innerText = "Tegen Dartron";
+        }
+    }
+
+    function setStarter(team) {
+        startingPlayer = team;
+        document.getElementById('btn-start-x').className = team === 'X' ? 'starter-btn team-x active' : 'starter-btn team-x';
+        document.getElementById('btn-start-o').className = team === 'O' ? 'starter-btn team-o active' : 'starter-btn team-o';
+    }
+
+    function initGame() {
+        document.getElementById('setup-screen').style.display = 'none';
+        document.getElementById('game-board-container').style.display = 'flex';
+
+        boardState.fill(null);
+        currentPlayer = startingPlayer;
+        scores = { X: 0, O: 0 };
+        gameActive = true;
+        historyStack = []; 
+        dartsThrown = 0; 
+        
+        // Reset Terminator dots container (single player only needs 1 dot visually, but logic handles turn switch)
+        const dotsO = document.getElementById('dots-o');
+        if (gameMode === 'pvc') {
+            dotsO.innerHTML = '<div class="dart-dot"></div>'; // Dartron heeft 1 pijl
+            document.getElementById('label-x').innerText = "JIJ (X)";
+            document.getElementById('label-o').innerText = "DARTRON";
+        } else {
+            dotsO.innerHTML = '<div class="dart-dot"></div><div class="dart-dot"></div><div class="dart-dot"></div>';
+            document.getElementById('label-x').innerText = "TEAM X";
+            document.getElementById('label-o').innerText = "TEAM O";
+        }
+
+        let shuffled = [...possibleTargets].sort(() => 0.5 - Math.random());
+        gridValues = shuffled.slice(0, 9);
+
+        updateUI();
+        
+        document.getElementById('btn-reset').style.display = "none";
+        document.getElementById('btn-pass').style.display = "block";
+        document.getElementById('btn-pass').innerText = "MIS (1 Pijl)";
+        document.getElementById('btn-pass').disabled = false;
+
+        renderBoard();
+
+        if (gameMode === 'pvc' && currentPlayer === 'O') {
+            triggerCpuTurn();
+        }
+    }
+
+    function resetToMenu() {
+        document.getElementById('setup-screen').style.display = 'flex';
+        document.getElementById('game-board-container').style.display = 'none';
+        gameActive = false;
+    }
+
+    function confirmReset() {
+        if(confirm("Terug naar het menu? Je huidige spel stopt.")) {
+            resetToMenu();
+        }
+    }
+
+    // --- RENDER HELPERS ---
+    function getTargetHTML(value) {
+        if (value === "GROENE BULL") return '<img src="Groene bull.png" alt="Groene Bull">';
+        if (value === "RODE BULL") return '<img src="Rode bull.png" alt="Rode Bull">';
+        return value;
+    }
+    function getCornerText(value) {
+        if (value === "GROENE BULL") return "GB";
+        if (value === "RODE BULL") return "RB";
+        return value;
+    }
+    function getTargetValue(targetStr) {
+        if (targetStr === "GROENE BULL") return 25;
+        if (targetStr === "RODE BULL") return 50;
+        return parseInt(targetStr); 
+    }
+
+    function renderBoard() {
+        const board = document.getElementById('board');
+        board.innerHTML = '';
+
+        gridValues.forEach((val, index) => {
+            const cell = document.createElement('div');
+            cell.classList.add('cell');
+            cell.onclick = () => handleCellClick(index);
+            
+            let displayContent = "";
+            
+            if (boardState[index] === 'X') {
+                cell.classList.add('taken-x');
+                displayContent = "X";
+            } else if (boardState[index] === 'O') {
+                cell.classList.add('taken-o');
+                displayContent = "O";
+            } else {
+                displayContent = getTargetHTML(val);
+            }
+
+            cell.innerHTML = `
+                ${displayContent}
+                <span class="cell-number">${boardState[index] ? getCornerText(val) : ''}</span>
+            `;
+            cell.id = `cell-${index}`;
+            board.appendChild(cell);
+        });
+    }
+
+    // --- GAME LOGIC ---
+    function saveState() {
+        const state = {
+            boardState: [...boardState],
+            scores: { ...scores },
+            currentPlayer: currentPlayer,
+            dartsThrown: dartsThrown,
+            gameActive: gameActive
+        };
+        historyStack.push(state);
+        updateUndoButton();
+    }
+
+    function undoLastMove() {
+        if (historyStack.length === 0) return;
+        
+        let steps = 1;
+
+        if (gameMode === 'pvc' && currentPlayer === 'X' && dartsThrown === 0 && historyStack.length >= 2) {
+             steps = 2;
+        }
+
+        for(let i=0; i<steps; i++) {
+             if (historyStack.length === 0) break;
+             const prevState = historyStack.pop();
+             boardState = prevState.boardState;
+             scores = prevState.scores;
+             currentPlayer = prevState.currentPlayer;
+             dartsThrown = prevState.dartsThrown;
+             gameActive = prevState.gameActive;
+        }
+
+        document.getElementById('btn-reset').style.display = "none";
+        document.getElementById('btn-pass').style.display = "block";
+        document.querySelectorAll('.cell').forEach(c => c.classList.remove('winner'));
+
+        renderBoard();
+        updateUI();
+        
+        // Zorg dat overlay weg is na undo
+        document.getElementById('cpu-overlay').style.display = 'none';
+        document.getElementById('btn-pass').disabled = false;
+    }
+
+    function updateUndoButton() {
+        document.getElementById('btn-undo').disabled = historyStack.length === 0;
+    }
+
+    // ACTIE: Speler klikt op vakje
+    function handleCellClick(index) {
+        if (!gameActive || boardState[index] !== null) return;
+        if (gameMode === 'pvc' && currentPlayer === 'O') return; 
+
+        saveState();
+
+        boardState[index] = currentPlayer;
+        scores[currentPlayer] += getTargetValue(gridValues[index]);
+        dartsThrown++; 
+
+        renderBoard();
+        checkGameState();
+    }
+
+    // ACTIE: Speler klikt op "MIS"
+    function handleMiss() {
+        if (!gameActive) return;
+        if (gameMode === 'pvc' && currentPlayer === 'O') return;
+
+        saveState();
+        dartsThrown++; 
+        
+        checkGameState(); 
+    }
+
+    function checkGameState() {
+        updateUI();
+
+        if (checkWin()) {
+            endGame(currentPlayer, false);
+            return;
+        } 
+        
+        if (!boardState.includes(null)) {
+            handleTieBreak();
+            return;
+        }
+
+        let maxDarts = 3;
+        
+        if (dartsThrown >= maxDarts) {
+            switchTurn();
+        }
+    }
+
+    function switchTurn() {
+        currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+        dartsThrown = 0; 
+        updateUI();
+
+        if (gameActive && gameMode === 'pvc' && currentPlayer === 'O') {
+            triggerCpuTurn();
+        }
+    }
+
+    // --- UI UPDATES ---
+    function updateUI() {
+        updateScoreboard();
+        updateStatusMsg();
+        updateDots();
+        updateUndoButton();
+    }
+
+    function updateStatusMsg() {
+        const msg = document.getElementById('status-msg');
+        if (currentPlayer === 'X') {
+            msg.innerText = gameMode === 'pvc' ? "JOUW BEURT" : "TEAM X GOOIT";
+            msg.style.color = "var(--den-blaan-blue)";
+        } else {
+            msg.innerText = gameMode === 'pvc' ? "DARTRON MIKT..." : "TEAM O GOOIT";
+            msg.style.color = "var(--accent-orange)";
+        }
+    }
+
+    function updateScoreboard() {
+        document.getElementById('score-x').innerText = scores.X;
+        document.getElementById('score-o').innerText = scores.O;
+        
+        const p1 = document.getElementById('p1-panel');
+        const p2 = document.getElementById('p2-panel');
+
+        if (currentPlayer === 'X') {
+            p1.classList.add('active');
+            p2.classList.remove('active');
+        } else {
+            p2.classList.add('active');
+            p1.classList.remove('active');
+        }
+    }
+
+    function updateDots() {
+        const dotsX = document.getElementById('dots-x').children;
+        const dotsO = document.getElementById('dots-o').children;
+
+        for(let d of dotsX) d.classList.remove('available');
+        for(let d of dotsO) d.classList.remove('available');
+
+        let maxDarts = 3;
+        if (gameMode === 'pvc' && currentPlayer === 'O') maxDarts = 1; 
+
+        const left = maxDarts - dartsThrown;
+        
+        let activeDots = currentPlayer === 'X' ? dotsX : dotsO;
+        
+        for(let i=0; i<left; i++) {
+            if(activeDots[i]) activeDots[i].classList.add('available');
+        }
+    }
+
+    // --- DARTRON LOGIC (1 SCHOT MET KANS OP MISSEN) ---
+    function triggerCpuTurn() {
+        const overlay = document.getElementById('cpu-overlay');
+        overlay.style.display = 'flex';
+        overlay.innerHTML = '<div>DARTRON MIKT...</div>'; 
+        document.getElementById('btn-pass').disabled = true;
+
+        setTimeout(() => {
+            cpuMakeMove(); 
+        }, 1500); 
+    }
+
+    function cpuMakeMove() {
+        const overlay = document.getElementById('cpu-overlay');
+        
+        // 25% Kans op missen
+        if (Math.random() < 0.25) {
+            saveState();
+            overlay.innerHTML = '<div style="color:#e74c3c; font-size: 2rem; font-weight:900;">GEMIST!</div>';
+            setTimeout(() => {
+                overlay.style.display = 'none';
+                document.getElementById('btn-pass').disabled = false;
+                switchTurn();
+            }, 1000);
+            return;
+        }
+
+        saveState();
+
+        let winningMove = findBestMove('O');
+        if (winningMove !== -1) {
+            executeCpuShot(winningMove);
+            return;
+        }
+
+        let blockMove = findBestMove('X');
+        if (blockMove !== -1) {
+            executeCpuShot(blockMove);
+            return;
+        }
+
+        let bestValueMove = -1;
+        let maxPoints = -1;
+        for (let i = 0; i < 9; i++) {
+            if (boardState[i] === null) {
+                let points = getTargetValue(gridValues[i]);
+                if (points > maxPoints) {
+                    maxPoints = points;
+                    bestValueMove = i;
+                }
+            }
+        }
+
+        if (bestValueMove !== -1) {
+            executeCpuShot(bestValueMove);
+        } else {
+            // Fallback (zou niet moeten gebeuren)
+            overlay.style.display = 'none';
+            document.getElementById('btn-pass').disabled = false;
+            switchTurn();
+        }
+    }
+
+    function executeCpuShot(index) {
+        const overlay = document.getElementById('cpu-overlay');
+        
+        boardState[index] = 'O';
+        scores['O'] += getTargetValue(gridValues[index]);
+        renderBoard(); // Update bord met O
+        
+        // BELANGRIJK: Overlay verbergen VOOR we de status updaten
+        overlay.style.display = 'none';
+        document.getElementById('btn-pass').disabled = false;
+        
+        if (checkWin()) {
+             endGame('O', false);
+        } else if (!boardState.includes(null)) {
+             handleTieBreak();
+        } else {
+             switchTurn(); // Zet beurt naar X (Jouw Beurt)
+        }
+    }
+
+    function findBestMove(player) {
+        const winConditions = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], 
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], 
+            [0, 4, 8], [2, 4, 6]             
+        ];
+
+        for (let condition of winConditions) {
+            const [a, b, c] = condition;
+            const vals = [boardState[a], boardState[b], boardState[c]];
+            const countPlayer = vals.filter(v => v === player).length;
+            const countEmpty = vals.filter(v => v === null).length;
+
+            if (countPlayer === 2 && countEmpty === 1) {
+                if (boardState[a] === null) return a;
+                if (boardState[b] === null) return b;
+                if (boardState[c] === null) return c;
+            }
+        }
+        return -1;
+    }
+
+    // --- WIN / ENDGAME ---
+    function checkWin() {
+        const winConditions = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], 
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], 
+            [0, 4, 8], [2, 4, 6]             
+        ];
+        for (let condition of winConditions) {
+            const [a, b, c] = condition;
+            if (boardState[a] && boardState[a] === boardState[b] && boardState[a] === boardState[c]) {
+                document.getElementById(`cell-${a}`).classList.add('winner');
+                document.getElementById(`cell-${b}`).classList.add('winner');
+                document.getElementById(`cell-${c}`).classList.add('winner');
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function handleTieBreak() {
+        let winner = null;
+        if (scores.X > scores.O) winner = 'X';
+        else if (scores.O > scores.X) winner = 'O';
+        else winner = 'DRAW'; 
+        endGame(winner, true);
+    }
+
+    function endGame(winner, isTieBreak) {
+        gameActive = false;
+        const msg = document.getElementById('status-msg');
+        document.getElementById('btn-pass').style.display = "none";
+        document.getElementById('btn-reset').style.display = "block";
+
+        if (winner === 'DRAW') {
+            msg.innerText = "GELIJKSPEL!";
+            msg.style.color = "#fff";
+            return;
+        }
+
+        let text = "";
+        let color = "";
+
+        if (winner === 'X') {
+            text = isTieBreak ? "JEUJ! GEWONNEN OP PUNTEN!" : "JEUJ! GEWONNEN!";
+            if(gameMode === 'pvp') text = isTieBreak ? "TEAM X WINT OP PUNTEN!" : "TEAM X WINT!";
+            color = "var(--den-blaan-blue)";
+        } else {
+            text = isTieBreak ? "HELAAS! VERLOREN OP PUNTEN." : "HELAAS! VERLOREN.";
+            if(gameMode === 'pvp') text = isTieBreak ? "TEAM O WINT OP PUNTEN!" : "TEAM O WINT!";
+            color = "var(--accent-orange)";
+        }
+
+        msg.innerText = text;
+        msg.style.color = color;
+        triggerConfetti(color);
+        updateScoreboard(); 
+    }
+
+    function triggerConfetti(colorStr) {
+        const hex = colorStr.includes('blue') ? '#008ccf' : '#e67e22';
+        for (let i = 0; i < 150; i++) {
+            const confetti = document.createElement('div');
+            confetti.classList.add('confetti');
+            confetti.style.backgroundColor = hex;
+            confetti.style.left = Math.random() * 100 + 'vw';
+            confetti.style.animationDuration = (Math.random() * 3 + 2) + 's';
+            confetti.style.opacity = Math.random();
+            document.body.appendChild(confetti);
+            setTimeout(() => confetti.remove(), 6000);
+        }
+    }
+</script>
+
+</body>
+</html>
